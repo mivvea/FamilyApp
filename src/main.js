@@ -110,6 +110,7 @@ const routes = {
   '/movies': renderMoviesPage,
   '/travel': renderTravelPage,
   '/history': renderHistoryPage,
+  '/love': renderLovePage,
   '/editor': renderEditorPage,
   '/profile': renderProfilePage,
 };
@@ -781,6 +782,7 @@ function pageTemplate(content) {
                   <li><a class="${state.route === '/movies' ? 'active' : ''}" href="#/movies" aria-label="Movies" title="Movies">🎬</a></li>
                   <li><a class="${state.route === '/travel' ? 'active' : ''}" href="#/travel" aria-label="Travel" title="Travel">✈️</a></li>
                   <li><a class="${state.route === '/history' ? 'active' : ''}" href="#/history" aria-label="History" title="History">📅</a></li>
+                  <li><a class="${state.route === '/love' ? 'active' : ''}" href="#/love" aria-label="Love" title="Love">❤️</a></li>
                   <li><a class="${state.route === '/profile' ? 'active' : ''} nav-avatar-link" href="#/profile" aria-label="Profile" title="Profile">${renderUserIdentity(state.name || 'User')}</a></li>
                 </ul>
               </nav>
@@ -1238,6 +1240,16 @@ function renderHistoryPage() {
       </div>
     </section>
     ${renderHistoryDetailsModal()}
+  `);
+}
+
+function renderLovePage() {
+  return pageTemplate(`
+    <section class="panel">
+      <span class="badge">Love</span>
+      <h1>Love ❤️</h1>
+      <div class="empty-state">Nothing here yet.</div>
+    </section>
   `);
 }
 

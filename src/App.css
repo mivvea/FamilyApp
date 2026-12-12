@@ -106,7 +106,7 @@ select {
 .nav-list {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   align-items: center;
   gap: 0;
   list-style: none;
@@ -121,7 +121,7 @@ select {
   content: '';
   position: absolute;
   inset: 6px auto 6px 6px;
-  width: calc((100% - 12px) / 6);
+  width: calc((100% - 12px) / 7);
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(72, 131, 255, 0.45), rgba(123, 97, 255, 0.42));
   transition: transform 240ms ease;
@@ -144,8 +144,12 @@ select {
   transform: translateX(400%);
 }
 
-.nav-list:has(a.active[href='#/profile'])::before {
+.nav-list:has(a.active[href='#/love'])::before {
   transform: translateX(500%);
+}
+
+.nav-list:has(a.active[href='#/profile'])::before {
+  transform: translateX(600%);
 }
 
 .nav-list a {
@@ -971,12 +975,12 @@ code {
     gap: 4px;
     padding: 4px;
     flex-wrap: nowrap;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
   .nav-list::before {
     inset: 4px auto 4px 4px;
-    width: calc((100% - 8px) / 6);
+    width: calc((100% - 8px) / 7);
   }
 
   .nav-list:has(a.active[href='#/dishes'])::before {
@@ -995,8 +999,12 @@ code {
     transform: translateX(400%);
   }
 
-  .nav-list:has(a.active[href='#/profile'])::before {
+  .nav-list:has(a.active[href='#/love'])::before {
     transform: translateX(500%);
+  }
+
+  .nav-list:has(a.active[href='#/profile'])::before {
+    transform: translateX(600%);
   }
 
   .nav-list a {
