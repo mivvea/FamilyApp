@@ -108,7 +108,7 @@ const LAYOUTS = {
     <p>${prettyDay(m)}, with love from ${esc(m.addedBy || 'someone')}</p></div>${m.photo ? print(m, 'small tilt-1') : ''}`,
 };
 
-function listNames(names) {
+export function listNames(names) {
   const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} others`] : names;
   return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}` : shown[0] || '';
 }

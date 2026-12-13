@@ -2,7 +2,7 @@
 // Each page keeps one DOM node alive, so form input and story position survive
 // the app's full re-renders.
 
-import { buildSlides, dayOf, esc, photoTag, plural, prettyDay, print } from './story-slides.js';
+import { buildSlides, dayOf, listNames, esc, photoTag, plural, prettyDay, print } from './story-slides.js';
 import { music } from './story-music.js';
 import { historyList, normalizeHistory } from './story-history.js';
 
@@ -226,7 +226,12 @@ function drawLove() {
   story.slides = buildSlides(story.year, memoriesIn(story.year), { seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year), me: data.me, others: data.others });
   const items = memoriesIn(story.year);
 
+  const together = data.others.length ? ` with ${esc(listNames(data.others))}` : ' together';
   root.innerHTML = `
+    <header class="love-greeting">
+      <h1>Dear ${esc(data.me || 'you')},</h1>
+      <p>it was a wonderful year${together}. Let's look back at ${story.year}, one moment at a time.</p>
+    </header>
     <div class="year-picker">${available.map((year) => `<button type="button" class="chip ${year === story.year ? 'active' : ''}" data-year="${year}">${year}</button>`).join('')}</div>
     <div class="stage" tabindex="0" aria-label="Year in review. Use the arrow keys to move.">
       <div class="progress">${story.slides.map(() => '<span><i></i></span>').join('')}</div>
