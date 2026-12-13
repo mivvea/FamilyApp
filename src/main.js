@@ -1,6 +1,7 @@
 import { API_BASE_URL, endpoints } from './constants.js';
 import { ApiService } from './services/api-service.js';
 import { DataMapper } from './services/data-mapper.js';
+import { mountMemories } from './memories.js';
 
 const app = document.querySelector('#app');
 
@@ -111,6 +112,7 @@ const routes = {
   '/travel': renderTravelPage,
   '/history': renderHistoryPage,
   '/love': renderLovePage,
+  '/memories': renderMemoriesPage,
   '/editor': renderEditorPage,
   '/profile': renderProfilePage,
 };
@@ -761,6 +763,7 @@ function renderUserIdentity(name) {
 
 function pageTemplate(content) {
   const logoActive = state.route === '/' ? 'active' : '';
+  const navIndex = ['/', '/dishes', '/movies', '/travel', '/history', '/memories', '/love', '/profile'].indexOf(state.route);
   const shellStyles = [];
   if (state.userBackground) {
     shellStyles.push(`--user-surface-background:${state.userBackground}`);
@@ -776,12 +779,13 @@ function pageTemplate(content) {
           ? `
             <div class="topbar-main">
               <nav class="topbar-nav">
-                <ul class="nav-list">
+                <ul class="nav-list" style="--active:${navIndex};--shown:${navIndex < 0 ? 0 : 1}">
                   <li><a class="${logoActive}" href="#/" aria-label="Home" title="Home">🏡</a></li>
                   <li><a class="${state.route === '/dishes' ? 'active' : ''}" href="#/dishes" aria-label="Dishes" title="Dishes">🍽️</a></li>
                   <li><a class="${state.route === '/movies' ? 'active' : ''}" href="#/movies" aria-label="Movies" title="Movies">🎬</a></li>
                   <li><a class="${state.route === '/travel' ? 'active' : ''}" href="#/travel" aria-label="Travel" title="Travel">✈️</a></li>
                   <li><a class="${state.route === '/history' ? 'active' : ''}" href="#/history" aria-label="History" title="History">📅</a></li>
+                  <li><a class="${state.route === '/memories' ? 'active' : ''}" href="#/memories" aria-label="Add memories" title="Add memories">📸</a></li>
                   <li><a class="${state.route === '/love' ? 'active' : ''}" href="#/love" aria-label="Love" title="Love">❤️</a></li>
                   <li><a class="${state.route === '/profile' ? 'active' : ''} nav-avatar-link" href="#/profile" aria-label="Profile" title="Profile">${renderUserIdentity(state.name || 'User')}</a></li>
                 </ul>
@@ -1244,13 +1248,11 @@ function renderHistoryPage() {
 }
 
 function renderLovePage() {
-  return pageTemplate(`
-    <section class="panel">
-      <span class="badge">Love</span>
-      <h1>Love ❤️</h1>
-      <div class="empty-state">Nothing here yet.</div>
-    </section>
-  `);
+  return pageTemplate('<div data-memories="love"></div>');
+}
+
+function renderMemoriesPage() {
+  return pageTemplate('<div data-memories="memories"></div>');
 }
 
 function renderHistoryDetailsModal() {
@@ -1524,7 +1526,22 @@ function render() {
   applyTheme();
   ensureProtectedRoute();
   const view = routes[state.route] || renderHome;
+  const keptRoute = app.dataset.route;
   app.innerHTML = view();
+  app.dataset.route = state.route;
+
+  const memoriesSlot = document.querySelector('[data-memories]');
+  if (memoriesSlot) {
+    if (keptRoute === state.route) {
+      memoriesSlot.dataset.keep = 'true';
+    }
+    mountMemories(memoriesSlot, memoriesSlot.dataset.memories, {
+      baseUrl: API_BASE_URL,
+      apiRequest,
+      getToken: () => state.authToken,
+      getUserPhoto: (name) => extractPathValue(state.usersByName.get(String(name).toLowerCase()) || ''),
+    });
+  }
 
   const logoutButton = document.querySelector('[data-action="logout"]');
   if (logoutButton) {
@@ -2337,7 +2354,7 @@ function escapeHtml(text) {
 }
 
 function escapeAttribute(text) {
-  return escapeHtml(text).replace(/\'/g, '&#39;').replace(/\\/g, '&#92;').replace(/\`/g, '&#96;');
+  return escapeHtml(text).replace(/"/g, '&quot;').replace(/\'/g, '&#39;').replace(/\\/g, '&#92;').replace(/\`/g, '&#96;');
 }
 
 function applyTheme() {
