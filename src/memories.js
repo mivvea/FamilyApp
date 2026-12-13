@@ -8,7 +8,7 @@ import { historyList, normalizeHistory } from './story-history.js';
 
 let ctx = null;
 let session = '';
-let data = { items: [], history: [], loaded: false, loading: false, error: '' };
+let data = { items: [], history: [], me: '', others: [], loaded: false, loading: false, error: '' };
 const media = new Map();
 const pages = {};
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
@@ -79,10 +79,16 @@ async function loadMemories() {
   data.error = '';
   try {
     // History is a bonus: memories still show if it can't be loaded.
-    const [result, history] = await Promise.all([
+    const [result, history, groups] = await Promise.all([
       ctx.apiRequest('/Memories'),
       ctx.apiRequest('/History').catch(() => []),
+      ctx.apiRequest('/Groups').catch(() => null),
     ]);
+    // Everyone who shares a group with me, for the greeting.
+    const people = new Map((groups?.groups || []).flatMap((group) => group.members).map((person) => [person.id, person.name]));
+    data.me = people.get(groups?.me) || ctx.getName();
+    people.delete(groups?.me);
+    data.others = [...people.values()];
     data.history = normalizeHistory(history);
     data.items = (Array.isArray(result) ? result : [])
       .filter((item) => /^\d{4}-\d{2}-\d{2}/.test(item.date || ''))
@@ -217,7 +223,7 @@ function drawLove() {
     story.year = available.includes(current) ? current : available[0];
     remix();
   }
-  story.slides = buildSlides(story.year, memoriesIn(story.year), { seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year) });
+  story.slides = buildSlides(story.year, memoriesIn(story.year), { seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year), me: data.me, others: data.others });
   const items = memoriesIn(story.year);
 
   root.innerHTML = `
@@ -470,7 +476,7 @@ function reset() {
   media.clear();
   delete pages.love;
   delete pages.memories;
-  data = { items: [], history: [], loaded: false, loading: false, error: '' };
+  data = { items: [], history: [], me: '', others: [], loaded: false, loading: false, error: '' };
   Object.assign(story, { year: 0, index: 0, playing: false, slides: [] });
   Object.assign(form, { id: '', filterYear: 0 });
 }

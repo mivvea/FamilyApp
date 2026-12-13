@@ -1,5 +1,6 @@
 // Turns calendar history (trips, movies, dishes) into slides and lists.
-import { dayOf, deck, esc, photoTag, plural, prettyDay, print } from './story-slides.js';
+// Everything with the same name is one item per year, counted in calendar days.
+import { MONTHS, deck, esc, photoTag, plural, print } from './story-slides.js';
 
 export const HISTORY_KINDS = [
   { id: 'travel', title: 'Trips', icon: '✈️' },
@@ -17,60 +18,49 @@ function localDay(value) {
 }
 
 const nextDay = (key) => new Date(Date.parse(key) + DAY_MS).toISOString().slice(0, 10);
+const shortDay = (key) => `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
+export const dayCount = (count) => `${count} ${plural(count, 'day', 'days')}`;
 
-// The same thing on the same or following days counts once, over several days.
+function ranges(days) {
+  return days.reduce((list, day) => {
+    const open = list[list.length - 1];
+    if (open && day === nextDay(open.end)) open.end = day;
+    else list.push({ start: day, end: day });
+    return list;
+  }, []);
+}
+
+export function when(entry, max = 3) {
+  const text = entry.ranges.slice(0, max).map(({ start, end }) => (start === end ? shortDay(start) : `${shortDay(start)} to ${shortDay(end)}`)).join(', ');
+  return entry.ranges.length > max ? `${text} and ${entry.ranges.length - max} more` : text;
+}
+
 export function normalizeHistory(entries) {
-  const sorted = (Array.isArray(entries) ? entries : []).map((entry) => {
+  const groups = new Map();
+  (Array.isArray(entries) ? entries : []).forEach((entry) => {
+    const kind = KIND_NAMES[String(entry.type || entry.Type || '').trim().toLowerCase()];
     const start = localDay(entry.dateStart || entry.DateStart);
+    if (!kind || !start) return;
     const end = localDay(entry.dateEnd || entry.DateEnd);
-    return {
-      kind: KIND_NAMES[String(entry.type || entry.Type || '').trim().toLowerCase()],
-      name: String(entry.name || entry.Name || 'Untitled').trim(),
-      photo: entry.photo || entry.Photo || '',
-      start,
-      end: end > start ? end : start,
-    };
-  }).filter((entry) => entry.kind && entry.start).sort((a, b) => a.start.localeCompare(b.start));
-
-  const merged = [];
-  const latest = new Map();
-  sorted.forEach((entry) => {
-    const key = `${entry.kind}:${entry.name.toLowerCase()}`;
-    const previous = latest.get(key);
-    if (previous && entry.start <= nextDay(previous.end)) {
-      if (entry.end > previous.end) previous.end = entry.end;
-      previous.photo = previous.photo || entry.photo;
-      return;
+    const name = String(entry.name || entry.Name || 'Untitled').trim();
+    // A range that crosses New Year counts in both years.
+    for (let day = start, i = 0; i === 0 || (day <= end && i < 366); day = nextDay(day), i += 1) {
+      const key = `${day.slice(0, 4)}:${kind}:${name.toLowerCase()}`;
+      const group = groups.get(key) || { kind, name, photo: '', days: new Set() };
+      group.photo = group.photo || entry.photo || entry.Photo || '';
+      group.days.add(day);
+      groups.set(key, group);
     }
-    latest.set(key, entry);
-    merged.push(entry);
   });
-  return merged.map((entry) => ({
-    ...entry,
-    date: `${entry.start}T12:00:00Z`,
-    days: Math.round((Date.parse(entry.end) - Date.parse(entry.start)) / DAY_MS) + 1,
-  }));
+
+  return [...groups.values()].map(({ kind, name, photo, days }) => {
+    const sorted = [...days].sort();
+    return { kind, name, photo, dayKeys: sorted, days: sorted.length, ranges: ranges(sorted), date: `${sorted[0]}T12:00:00Z` };
+  }).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function when(entry) {
-  return entry.days > 1 ? `${prettyDay(entry)} to ${prettyDay({ date: entry.end })}` : prettyDay(entry);
-}
-
-// Most repeated names first, each with one photo.
-function favourites(entries) {
-  const byName = new Map();
-  entries.forEach((entry) => {
-    const key = entry.name.toLowerCase();
-    const found = byName.get(key) || { name: entry.name, photo: '', times: 0, date: entry.date };
-    found.times += 1;
-    found.photo = found.photo || entry.photo;
-    byName.set(key, found);
-  });
-  return [...byName.values()].sort((a, b) => b.times - a.times);
-}
-
-function wall(list, shape) {
-  return `<ul class="wall ${shape}">${list.map((item) => `<li>${item.photo ? photoTag(item.photo, '') : '<span>❤</span>'}<small>${esc(item.name)}</small></li>`).join('')}</ul>`;
+function wall(list, shape, caption) {
+  return `<ul class="wall ${shape}">${list.map((item) => `<li>${item.photo ? photoTag(item.photo, '') : '<span>❤</span>'}<small>${esc(item.name)}</small><small>${caption(item)}</small></li>`).join('')}</ul>`;
 }
 
 export function addHistorySlides(history, { year, add, pick, random }) {
@@ -80,49 +70,53 @@ export function addHistorySlides(history, { year, add, pick, random }) {
   const dishes = of('dish');
   if (!history.length) return;
 
+  const tripDays = new Set(trips.flatMap((trip) => trip.dayKeys)).size;
+  const movieDays = movies.reduce((sum, movie) => sum + movie.days, 0);
   const counts = [
-    [trips.length, plural(trips.length, 'trip', 'trips'), '✈️'],
-    [movies.length, plural(movies.length, 'movie night', 'movie nights'), '🎬'],
-    [dishes.length, plural(dishes.length, 'meal to remember', 'meals to remember'), '🍽️'],
+    [tripDays, plural(tripDays, 'day away together', 'days away together'), '✈️'],
+    [movieDays, plural(movieDays, 'day of movies', 'days of movies'), '🎬'],
+    [dishes.length, plural(dishes.length, 'dish we loved', 'dishes we loved'), '🍽️'],
   ].filter(([count]) => count);
-  add(`<h2 class="headline">${pick([`What we did in ${year}`, 'Our calendar was busy', 'Beyond the photos'])}</h2>
+  add(`<h2 class="headline">${pick([`Our ${year}, side by side`, 'Time well spent', 'Little things, together'])}</h2>
     <ul class="tally">${counts.map(([count, label, icon]) => `<li><span>${icon}</span><b>${count}</b>${label}</li>`).join('')}</ul>`, 7);
 
   if (trips.length) {
-    const nextLook = deck(['card', 'window', 'ticket'], random);
-    add(`<p class="lead">${pick(['Bags packed', 'Off we went', 'Out of the house'])}</p>
-      <h2 class="giant">${trips.reduce((sum, trip) => sum + trip.days, 0)}</h2>
-      <p class="lead">${plural(trips.reduce((sum, trip) => sum + trip.days, 0), 'day', 'days')} of travel</p>`);
+    const nextLook = deck(['card', 'window', 'ticket', 'heart'], random);
+    add(`<p class="lead">${pick(['Hand in hand', 'Off we went, you and me', 'Everywhere felt like ours'])}</p>
+      <h2 class="giant">${tripDays}</h2>
+      <p class="lead">${plural(tripDays, 'day', 'days')} of travel, ${trips.length} ${plural(trips.length, 'place', 'places')}</p>`);
     trips.slice(0, 8).forEach((trip) => {
       const look = trip.photo ? nextLook() : 'ticket';
-      const length = `${trip.days} ${plural(trip.days, 'day', 'days')}`;
-      if (look === 'card') {
-        add(`<p class="stamp">${when(trip)}</p>${print(trip, 'hero tilt-1')}<h2 class="title">${esc(trip.name)}</h2><p class="lead">${length}</p>`);
-      } else if (look === 'window') {
-        add(`<h2 class="headline">${esc(trip.name)}</h2><div class="porthole">${photoTag(trip.photo, trip.name)}</div><p class="stamp">${when(trip)}</p><p class="lead">${length}</p>`);
-      } else {
-        add(`<div class="ticket"><span>✈️</span><h2 class="title">${esc(trip.name)}</h2><p>${when(trip)}</p><b>${length}</b></div>`);
-      }
+      const name = `<h2 class="title">${esc(trip.name)}</h2>`;
+      const facts = `<p class="stamp">${dayCount(trip.days)}</p><p class="lead">${when(trip)}</p>`;
+      if (look === 'card') add(`${print(trip, 'hero tilt-1')}${name}${facts}`);
+      else if (look === 'window') add(`${name}<div class="porthole">${photoTag(trip.photo, trip.name)}</div>${facts}`);
+      else if (look === 'heart') add(`<div class="heart-photo">${photoTag(trip.photo, trip.name)}</div>${name}${facts}`);
+      else add(`<div class="ticket"><span>✈️</span>${name}<b>${dayCount(trip.days)}</b><p>${when(trip, 4)}</p></div>`);
     });
   }
 
+  const byDays = (list) => [...list].sort((a, b) => b.days - a.days);
+
   if (movies.length) {
-    const list = favourites(movies);
-    add(`<h2 class="headline">${pick(['Movie nights', 'Lights off, film on', 'On our screen'])}</h2>
-      <p class="lead">${movies.length} ${plural(movies.length, 'screening', 'screenings')}</p>${wall(list.slice(0, 6), 'posters')}`, 8);
-    if (list[0].times > 1) {
-      add(`<p class="lead">We couldn't get enough of</p><h2 class="headline huge">${esc(list[0].name)}</h2>
-        ${list[0].photo ? print(list[0], 'small tilt-2') : ''}<p class="lead">watched ${list[0].times} times</p>`);
+    const list = byDays(movies);
+    add(`<h2 class="headline">${pick(['Cuddled up for movies', 'Lights low, film on', 'Our nights in'])}</h2>
+      <p class="lead">${dayCount(movieDays)} of watching, ${movies.length} ${plural(movies.length, 'film', 'films')}</p>${wall(list.slice(0, 6), 'posters', (m) => dayCount(m.days))}`, 8);
+    if (list[0].days > 1) {
+      add(`<p class="lead">The one that stayed with us</p><h2 class="headline huge">${esc(list[0].name)}</h2>
+        ${list[0].photo ? print(list[0], 'small tilt-2') : ''}<p class="lead">${dayCount(list[0].days)} of watching</p>`);
     }
   }
 
   if (dishes.length) {
-    const list = favourites(dishes);
-    if (list[0].times > 1) {
+    // A dish's "times" are the separate occasions, not the days.
+    const list = [...dishes].sort((a, b) => b.ranges.length - a.ranges.length);
+    const times = (dish) => `${dish.ranges.length} ${plural(dish.ranges.length, 'time', 'times')}`;
+    if (list[0].ranges.length > 1) {
       add(`<p class="lead">Our dish of the year</p>${list[0].photo ? print(list[0], 'hero tilt-0') : ''}
-        <h2 class="headline">${esc(list[0].name)}</h2><p class="lead">on the table ${list[0].times} times</p>`);
+        <h2 class="headline">${esc(list[0].name)}</h2><p class="lead">shared ${times(list[0])}</p>`);
     }
-    add(`<h2 class="headline">${pick(['On the table', 'What we ate', 'From our kitchen'])}</h2>${wall(list.slice(0, 6), 'plates')}`, 8);
+    add(`<h2 class="headline">${pick(['Dinners for us', 'Made with love', 'At our table'])}</h2>${wall(list.slice(0, 6), 'plates', times)}`, 8);
   }
 }
 
@@ -132,6 +126,6 @@ export function historyList(history) {
     if (!entries.length) return '';
     return `<h3 class="history-kind">${icon} ${title} (${entries.length})</h3>
       <ul class="history-rows">${entries.map((entry) => `<li>${entry.photo ? photoTag(entry.photo, '') : '<span>❤</span>'}
-        <div><strong>${esc(entry.name)}</strong><span class="muted">${dayOf(entry) ? when(entry) : ''}</span></div></li>`).join('')}</ul>`;
+        <div><strong>${esc(entry.name)}</strong><span>${dayCount(entry.days)}</span><span class="muted">${when(entry, 6)}</span></div></li>`).join('')}</ul>`;
   }).join('');
 }

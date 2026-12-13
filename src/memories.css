@@ -226,3 +226,50 @@ html.story-open, html.story-open body { overflow: hidden; }
 .history-rows img, .history-rows li > span { display: grid; place-items: center; width: 64px; height: 64px; object-fit: cover; border-radius: 12px; background: rgba(118, 145, 255, 0.2); }
 .history-rows div { display: grid; overflow-wrap: anywhere; }
 .shelf[hidden] { display: none; }
+
+/* ---------- romantic layouts ---------- */
+
+.script, .stage .mega, .stage .headline, .stage .title { font-family: 'Dancing Script', 'Bricolage Grotesque', cursive; }
+.stage .headline { font-size: 2.8rem; }
+.stage .title { font-size: 2.2rem; }
+.script { font-size: 2.4rem; line-height: 1.15; font-weight: 700; text-wrap: balance; }
+
+.letter { width: 100%; display: grid; justify-items: center; gap: 12px; padding: 26px 22px; border-radius: 6px; background: #fffaf3; color: #4a1630; box-shadow: 0 18px 40px rgba(40, 0, 20, 0.35); }
+.letter > * { margin: 0; }
+.letter .seal { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: #c2185b; color: #fff; font-size: 1.5rem; }
+.letter .script { font-size: 2.1rem; }
+.letter p:not(.script) { font-size: 1.1rem; line-height: 1.45; }
+.letter .story-cta { background: #c2185b; color: #fff; margin-top: 6px !important; }
+.diary { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+
+.heart-photo { width: min(310px, 88%, 38vh); aspect-ratio: 1; flex: none; -webkit-mask: var(--heart) center / contain no-repeat; mask: var(--heart) center / contain no-repeat; }
+.stage { --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 22C-4 12 0 0 6.500 0C9.500 0 11.300 1.800 12 3.300C12.700 1.800 14.500 0 17.500 0C24 0 28 12 12 22Z'/%3E%3C/svg%3E"); }
+.heart-photo img, .locket img, .moon img, .hanging img { width: 100%; height: 100%; object-fit: cover; }
+.locket { width: min(250px, 72%, 30vh); aspect-ratio: 4 / 5; flex: none; border-radius: 50%; overflow: hidden; border: 9px solid #e8c473; box-shadow: 0 0 0 3px #a77b2c, 0 18px 40px rgba(40, 0, 20, 0.35); }
+.moon { width: min(260px, 76%, 32vh); aspect-ratio: 1; flex: none; border-radius: 50%; overflow: hidden; box-shadow: 0 0 34px 12px color-mix(in srgb, var(--pop) 70%, transparent); }
+.hanging { width: 100%; display: flex; justify-content: center; border-top: 3px solid var(--ink); }
+.hanging figure { position: relative; margin-top: 26px !important; transform-origin: top center; animation: sway 4s ease-in-out infinite alternate; }
+.hanging figure::before { content: ''; position: absolute; left: calc(50% - 7px); top: -36px; width: 14px; height: 46px; border-radius: 4px; background: var(--pop); }
+@keyframes sway { from { rotate: -3deg; } to { rotate: 3deg; } }
+.divider { font-size: 1.6rem; color: var(--pop); }
+
+.pattern-petals::before, .pattern-petals::after { content: '❀  ✿      ❀   ✿' !important; top: -10%; left: 0; width: 100%; white-space: pre-wrap; font-size: 34px; line-height: 5; color: var(--pop); animation: fall 9s linear infinite; }
+.pattern-petals::after { content: '  ✿      ❀    ✿  ❀' !important; top: -60%; animation-duration: 13s; }
+@keyframes fall { to { translate: 0 90vh; rotate: 8deg; } }
+.pattern-sparkles::before { content: '✦      ✧\A\A      ✧\A\A\A ✦' !important; top: 80px; left: 18px; right: 18px; white-space: pre; font-size: 28px; color: var(--pop); }
+.pattern-sparkles::after { content: '✧      ✦\A\A ✧\A\A      ✦' !important; bottom: 20px; right: 24px; white-space: pre; font-size: 24px; color: var(--pop); }
+.pattern-bokeh::before { inset: 0; background: radial-gradient(circle at 12% 18%, var(--pop) 0 34px, transparent 36px), radial-gradient(circle at 88% 30%, var(--pop) 0 18px, transparent 20px), radial-gradient(circle at 80% 88%, var(--pop) 0 60px, transparent 62px), radial-gradient(circle at 18% 78%, var(--pop) 0 24px, transparent 26px); }
+
+.wall small + small { opacity: 0.75; }
+@media (prefers-reduced-motion: reduce) { .hanging figure, .pattern-petals::before, .pattern-petals::after { animation: none; } }
+
+/* very short screens, outside full screen */
+@media (max-height: 640px) {
+  .stage:not(.is-full) .headline { font-size: 2.1rem; }
+  .stage:not(.is-full) .script { font-size: 1.8rem; }
+  .stage:not(.is-full) .letter { padding: 14px; gap: 8px; }
+  .stage:not(.is-full) .diary { -webkit-line-clamp: 4; }
+  .stage:not(.is-full) .letter + .print { display: none; }
+  .stage:not(.is-full) .bookends { width: 76%; }
+  .stage:not(.is-full) .slide { gap: 8px; padding-bottom: 16px; }
+}

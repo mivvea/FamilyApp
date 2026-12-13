@@ -1,6 +1,8 @@
 // Builds the year-in-review slides. Colours, layouts and wording are drawn from a
 // seeded random generator: a new seed gives a new edit of the same year.
 
+import { addHistorySlides } from './story-history.js';
+
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SEASONS = [['Winter', '❄️', [11, 0, 1]], ['Spring', '🌷', [2, 3, 4]], ['Summer', '☀️', [5, 6, 7]], ['Autumn', '🍂', [8, 9, 10]]];
@@ -8,15 +10,21 @@ const MAX_MEMORY_SLIDES = 36;
 
 // [background, text, accent]
 const PALETTES = [
-  ['#2438e8', '#fff7ea', '#ffc22e'], ['#ff4b33', '#25062e', '#fff7ea'], ['#ffc22e', '#25062e', '#2438e8'],
-  ['#3b1150', '#fff7ea', '#ff8fc7'], ['#7be0b0', '#10233f', '#2438e8'], ['#ff8fc7', '#3b1150', '#fff7ea'],
-  ['#0f4c45', '#f2ffe9', '#c6f45d'], ['#c6f45d', '#14310f', '#6a2cff'], ['#6a2cff', '#fbf6ff', '#c6f45d'],
-  ['#8fd3ff', '#0b2147', '#ff4b33'], ['#7a1230', '#ffeede', '#ffb08a'], ['#ffd9c2', '#4a1608', '#e8462a'],
-  ['#101a5c', '#eef1ff', '#5ff2e0'], ['#ff7a1a', '#2a0f02', '#fff7ea'],
+  ['#7a1238', '#fff1f3', '#ff8fab'], ['#ffd6de', '#5c0b2c', '#d6336c'], ['#3b1150', '#fdf0ff', '#ff9ecb'],
+  ['#c2185b', '#fff5f8', '#ffd166'], ['#ffe5d4', '#5a1a2b', '#e8556d'], ['#1b1038', '#f3ecff', '#c9a7ff'],
+  ['#e8556d', '#2d0614', '#fff1e6'], ['#d9c8ff', '#2e1150', '#c2185b'], ['#4a0d26', '#ffe9dc', '#e8c473'],
+  ['#ff9ebb', '#43061f', '#fff7ea'], ['#0f1e4a', '#eef1ff', '#ff8fab'], ['#fff3e2', '#6b1533', '#f0738f'],
 ];
-const PATTERNS = ['rings', 'dots', 'stripes', 'hearts', 'checks', 'sun', 'plain'];
-
-import { addHistorySlides } from './story-history.js';
+const PATTERNS = ['rings', 'hearts', 'sun', 'petals', 'sparkles', 'bokeh', 'plain'];
+// Short lines shown between chapters.
+const LOVE_NOTES = [
+  'The best part of these days was you.',
+  'Ordinary days felt special with you.',
+  'Some moments we get to keep forever.',
+  'Wherever we went, we had each other.',
+  'I would live this year with you again.',
+  'Small moments, very big love.',
+];
 
 export function esc(value) {
   return String(value ?? '')
@@ -92,9 +100,20 @@ const LAYOUTS = {
   bigDate: (m) => `<h2 class="giant">${Number(dayOf(m).slice(8, 10))}</h2><p class="headline">${MONTHS[monthOf(m)]}</p>
     ${m.photo ? print(m, 'small tilt-1') : ''}<h3 class="title">${title(m)}</h3>${note(m)}`,
   words: (m) => `${stamp(m)}<h2 class="headline huge">${title(m)}</h2>${note(m)}${saved(m)}`,
+  heart: (m) => `<div class="heart-photo">${photoTag(m.photo, m.name || 'Memory')}</div><h2 class="title">${title(m)}</h2>${stamp(m)}${note(m)}`,
+  locket: (m) => `<p class="divider">♥</p><div class="locket">${photoTag(m.photo, m.name || 'Memory')}</div><h2 class="title">${title(m)}</h2>${stamp(m)}${note(m)}`,
+  moonlight: (m) => `<div class="moon">${photoTag(m.photo, m.name || 'Memory')}</div><h2 class="title">${title(m)}</h2>${note(m)}${stamp(m)}`,
+  hanging: (m) => `<div class="hanging">${print(m, 'card-photo')}</div><h2 class="title">${title(m)}</h2>${stamp(m)}${note(m)}`,
+  loveLetter: (m) => `<div class="letter"><span class="seal">♥</span><p class="script">${title(m)}</p><p class="diary">${esc(m.message)}</p>
+    <p>${prettyDay(m)}, with love from ${esc(m.addedBy || 'someone')}</p></div>${m.photo ? print(m, 'small tilt-1') : ''}`,
 };
 
-export function buildSlides(year, items, { seed, getUserPhoto, history = [] }) {
+function listNames(names) {
+  const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} others`] : names;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}` : shown[0] || '';
+}
+
+export function buildSlides(year, items, { seed, getUserPhoto, history = [], me = '', others = [] }) {
   const random = randomFrom(seed);
   const pick = (list) => list[Math.floor(random() * list.length)];
   const nextPalette = deck(PALETTES, random);
@@ -107,8 +126,8 @@ export function buildSlides(year, items, { seed, getUserPhoto, history = [] }) {
   };
   const memory = (m) => {
     const layout = nextLayout((name) => {
-      if (['fullBleed', 'porthole', 'arch'].includes(name)) return Boolean(m.photo);
-      if (name === 'quote') return Boolean(m.message);
+      if (['fullBleed', 'porthole', 'arch', 'heart', 'locket', 'moonlight', 'hanging'].includes(name)) return Boolean(m.photo);
+      if (name === 'quote' || name === 'loveLetter') return Boolean(m.message);
       if (name === 'words') return !m.photo;
       return true;
     });
@@ -124,9 +143,15 @@ export function buildSlides(year, items, { seed, getUserPhoto, history = [] }) {
   const first = items[0];
   const last = items[items.length - 1];
 
-  add(`<h2 class="mega">${pick([`Our<br>${year}`, `Hello,<br>${year}`, `${year}<br>was ours`, `All of<br>${year}`])}</h2>
-    <p class="lead">${pick(['The year in photos and little notes.', 'Press play and look back.', 'All the days we wanted to keep.'])}</p>
-    <button type="button" class="story-cta" data-story="play">Play our year</button>`, 6);
+  const together = others.length ? ` with ${esc(listNames(others))}` : ' together';
+  add(`<div class="letter"><span class="seal">♥</span>
+    <p class="script">${me ? `Dear ${esc(me)},` : 'My dear,'}</p>
+    <p>${pick([`What a wonderful year it has been${together}.`, `This year was full of love, shared${together}.`, `Another beautiful year${together}.`])}</p>
+    <p>${pick(["Let's fall in love with it all over again.", "Come, let's look back at it, slowly.", "Let's relive our favourite moments."])}</p>
+    <button type="button" class="story-cta" data-story="play">Play our year</button></div>`, 8);
+  const loveNote = deck(LOVE_NOTES, random);
+  add(`<h2 class="mega">${pick([`Our<br>${year}`, `Us,<br>${year}`, `${year}<br>was ours`])}</h2><p class="divider">♥</p>
+    <p class="lead">${pick(['A year in photos and little notes.', 'All the days we wanted to keep.', 'Our story, chapter by chapter.'])}</p>`, 5);
 
   if (items.length) add(`<div class="collage">${somePhotos(4).map((m, i) => print(m, `tilt-${i}`)).join('')}</div>
     <h2 class="giant">${items.length}</h2><p class="lead">${plural(items.length, 'memory', 'memories')} saved in ${year}</p>`);
@@ -188,9 +213,11 @@ export function buildSlides(year, items, { seed, getUserPhoto, history = [] }) {
       <p class="lead">${perMonth[month].length} ${plural(perMonth[month].length, 'memory', 'memories')}</p>`, 4);
     list.forEach(memory);
     if (random() < 0.45) stat();
+    if (random() < 0.3) add(`<p class="divider">♥</p><p class="script">${loveNote()}</p>`, 5);
   });
+  const signature = `With love${me ? `, ${esc(me)}` : ''}`;
   if (!items.length) {
-    add(`<h2 class="headline">That was ${year}</h2>
+    add(`<h2 class="headline">That was ${year}</h2><p class="script">${signature}</p>
       <p class="lead">Add some memories to see photos and notes here too.</p>
       <button type="button" class="story-cta" data-story="restart">Watch a new mix</button>`);
     return slides;
@@ -204,7 +231,8 @@ export function buildSlides(year, items, { seed, getUserPhoto, history = [] }) {
   }
   add(`<div class="bookends">${print(first, 'tilt-0')}${print(last, 'tilt-1')}</div>
     <h2 class="headline">From ${prettyDay(first)} to ${prettyDay(last)}</h2>
-    <p class="lead">${pick([`Here's to ${year + 1}.`, `See you in ${year + 1}.`, 'Thank you for this year.'])}</p>
+    <p class="lead">${pick([`Here's to ${year + 1}, together.`, `I can't wait for ${year + 1} with you.`, 'Thank you for this year.'])}</p>
+    <p class="script">${signature}</p>
     <button type="button" class="story-cta" data-story="restart">Watch a new mix</button>`);
   return slides;
 }
