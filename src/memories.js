@@ -138,6 +138,23 @@ function setPlaying(playing) {
   }
 }
 
+// Full screen uses a fixed layer, which also works on iPhone. Where the browser
+// supports it, the address bar is hidden too.
+function setFull(full) {
+  story.full = full;
+  pages.love?.querySelector('.stage')?.classList.toggle('is-full', full);
+  document.documentElement.classList.toggle('story-open', full);
+  if (full && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else if (!full && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && story.full) setFull(false); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && story.full) setFull(false); });
+window.addEventListener('hashchange', () => { if (story.full && window.location.hash !== '#/love') setFull(false); });
+
 function paintProgress() {
   pages.love.querySelectorAll('.progress i').forEach((bar, i) => {
     const share = i < story.index ? 1 : i > story.index ? 0 : story.playing ? story.elapsed / (story.slides[i].seconds * 1000) : 1;
@@ -195,6 +212,8 @@ function drawLove() {
     <div class="stage" tabindex="0" aria-label="Year in review. Use the arrow keys to move.">
       <div class="progress">${story.slides.map(() => '<span><i></i></span>').join('')}</div>
       <button type="button" class="toggle" data-story="toggle" aria-label="Play">►</button>
+      <button type="button" class="full" data-story="full" aria-label="Full screen">⛶</button>
+      <button type="button" class="close" data-story="close" aria-label="Close full screen">✕</button>
       <button type="button" class="sound" data-story="sound" hidden>🔊</button>
       <button type="button" class="tap tap-back" data-story="back" aria-label="Previous"></button>
       <button type="button" class="tap tap-next" data-story="next" aria-label="Next"></button>
@@ -204,6 +223,7 @@ function drawLove() {
     <ul class="shelf">${items.map((item) => `<li>${print(item)}<strong>${esc(item.name || 'Untitled')}</strong>
       <span class="muted">${prettyDay(item)}</span>${item.message ? `<p>${esc(item.message)}</p>` : ''}</li>`).join('')}</ul>`;
   loadPhotos(root.querySelector('.shelf'));
+  root.querySelector('.stage').classList.toggle('is-full', Boolean(story.full));
   showSlide(Math.min(story.index, story.slides.length - 1));
   paintSound();
 }
@@ -225,7 +245,9 @@ function onLoveClick(event) {
   if (action === 'next') showSlide(story.index + 1);
   if (action === 'back') showSlide(story.index - 1);
   if (action === 'toggle') { setPlaying(!story.playing); paintProgress(); }
-  if (action === 'play') { setPlaying(true); showSlide(1); }
+  if (action === 'play') { setFull(true); setPlaying(true); showSlide(1); }
+  if (action === 'full') setFull(true);
+  if (action === 'close') { setFull(false); setPlaying(false); paintProgress(); }
   if (action === 'restart') { music.pause(); remix(); drawLove(); }
   if (action === 'sound') { music.toggleMute(); paintSound(); }
 }
@@ -419,6 +441,7 @@ function createMemoriesPage() {
 
 function reset() {
   stopTimer();
+  setFull(false);
   music.reset();
   clearPreview();
   media.forEach((pending) => pending.then((url) => URL.revokeObjectURL(url), () => {}));

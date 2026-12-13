@@ -2,6 +2,7 @@ import { API_BASE_URL, endpoints } from './constants.js';
 import { ApiService } from './services/api-service.js';
 import { DataMapper } from './services/data-mapper.js';
 import { mountMemories } from './memories.js';
+import { mountGroups, refreshGroups, updateGroupBadge } from './groups.js';
 
 const app = document.querySelector('#app');
 
@@ -131,7 +132,13 @@ function navigate(route) {
 window.addEventListener('hashchange', () => {
   state.route = window.location.hash.replace(/^#/, '') || '/';
   render();
+  refreshGroups(groupsContext());
 });
+
+// Join requests show up without reloading the page.
+window.setInterval(() => {
+  if (!document.hidden) refreshGroups(groupsContext());
+}, 30000);
 
 function ensureProtectedRoute() {
   if (!isSignedIn() && state.route !== '/') {
@@ -954,11 +961,20 @@ function renderEditorPage() {
   `);
 }
 
+function groupsContext() {
+  return {
+    apiRequest,
+    getToken: () => state.authToken,
+    onMembershipChange: () => refreshProtectedData(),
+  };
+}
+
 function renderProfilePage() {
   const photoPreview = getProfilePhotoPreview();
   const profileSurfaceStyle = getProfileSurfaceStyle();
   const profileTextStyle = state.userColor ? `style="color:${escapeAttribute(state.userColor)};"` : '';
   return pageTemplate(`
+    <div data-groups></div>
     <section class="panel auth-layout">
       <div class="stack profile-preview user-profile-surface" data-profile-surface ${profileSurfaceStyle ? `style="${escapeAttribute(profileSurfaceStyle)}"` : ''}>
         <h1 data-profile-text ${profileTextStyle}>Edit profile</h1>
@@ -1542,6 +1558,12 @@ function render() {
       getUserPhoto: (name) => extractPathValue(state.usersByName.get(String(name).toLowerCase()) || ''),
     });
   }
+
+  const groupsSlot = document.querySelector('[data-groups]');
+  if (groupsSlot) {
+    mountGroups(groupsSlot, groupsContext());
+  }
+  updateGroupBadge();
 
   const logoutButton = document.querySelector('[data-action="logout"]');
   if (logoutButton) {
@@ -2410,6 +2432,7 @@ async function applyUserThemePreference() {
 // Ensure data is loaded on page load if signed in
 if (isSignedIn()) {
   refreshProtectedData();
+  refreshGroups(groupsContext());
 }
 
 render();
