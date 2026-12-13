@@ -273,3 +273,7 @@ html.story-open, html.story-open body { overflow: hidden; }
   .stage:not(.is-full) .bookends { width: 76%; }
   .stage:not(.is-full) .slide { gap: 8px; padding-bottom: 16px; }
 }
+
+.love-greeting { text-align: center; max-width: 560px; margin: 0 auto 20px; overflow-wrap: anywhere; }
+.love-greeting h1 { margin: 0 0 6px; font-family: 'Dancing Script', cursive; font-size: clamp(2.2rem, 9vw, 3.2rem); line-height: 1.15; }
+.love-greeting p { margin: 0; font-size: 1.1rem; line-height: 1.5; }
