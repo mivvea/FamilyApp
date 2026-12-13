@@ -2,6 +2,7 @@
 // seeded random generator: a new seed gives a new edit of the same year.
 
 import { addHistorySlides } from './story-history.js';
+import { addAlbumSlides, groupMemories } from './story-groups.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -203,7 +204,8 @@ export function buildSlides(year, items, { seed, getUserPhoto, history = [], me 
   if (items.length) add(`<p class="lead">It started with</p>${print(first, 'hero tilt-0')}<h2 class="title">${title(first)}</h2>${stamp(first)}`);
 
   // Month by month, with the remaining numbers slipped in between.
-  const shown = sample(items, MAX_MEMORY_SLIDES);
+  const shown = sample(groupMemories(items), MAX_MEMORY_SLIDES);
+  const album = addAlbumSlides(shown, { add, random });
   MONTHS.forEach((monthName, month) => {
     const list = shown.filter((m) => monthOf(m) === month);
     if (!list.length) return;
@@ -211,7 +213,7 @@ export function buildSlides(year, items, { seed, getUserPhoto, history = [], me 
     add(`<h2 class="headline huge">${monthName}</h2>
       <div class="${pick(['pile', 'strip', 'collage'])}">${photos.map((m, i) => print(m, `tilt-${i}`)).join('')}</div>
       <p class="lead">${perMonth[month].length} ${plural(perMonth[month].length, 'memory', 'memories')}</p>`, 4);
-    list.forEach(memory);
+    list.forEach((group) => (group.items.length > 1 ? album(group) : memory(group.items[0])));
     if (random() < 0.45) stat();
     if (random() < 0.3) add(`<p class="divider">♥</p><p class="script">${loveNote()}</p>`, 5);
   });
