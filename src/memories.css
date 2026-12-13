@@ -162,3 +162,38 @@ blockquote { font-size: 1.7rem; line-height: 1.2; font-weight: 700; display: -we
 .collage:has(> :only-child) { grid-template-columns: 1fr; width: min(180px, 60%); }
 @media (max-height: 700px) { .note { -webkit-line-clamp: 3; } .arch { width: min(200px, 60%); } }
 .slide > .mega { font-size: clamp(4rem, 21vw, 6.5rem); overflow-wrap: normal; }
+
+/* ---------- full screen story ---------- */
+
+.full, .close { position: absolute; z-index: 3; top: 28px; width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer; color: var(--ink); font-size: 1.1rem; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.full { left: 14px; }
+.stage.is-full .full { display: none; }
+.close { left: 14px; display: none; }
+.stage.is-full .close { display: block; }
+
+html.story-open, html.story-open body { overflow: hidden; }
+.stage.is-full { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100vh; height: 100dvh; min-height: 0; margin: 0; border-radius: 0; }
+.stage.is-full:focus-visible { outline: none; }
+.is-full .slide { width: min(100%, max(380px, 60vh)); margin: 0 auto; padding-top: calc(76px + env(safe-area-inset-top)); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+.is-full .progress { top: calc(14px + env(safe-area-inset-top)); }
+.is-full .close, .is-full .toggle, .is-full .sound { top: calc(28px + env(safe-area-inset-top)); }
+.is-full .hero { width: min(340px, 84%, 40vh); }
+.is-full .porthole { width: min(360px, 86%, 42vh); }
+.is-full .arch { width: min(320px, 80%, 36vh); }
+.is-full .mosaic { width: min(100%, 52vh); }
+.is-full .months { height: 36vh; }
+
+/* ---------- groups ---------- */
+
+.groups-panel { margin-bottom: 24px; }
+.groups-panel h2, .group h3 { margin: 0; }
+.groups { list-style: none; padding: 0; display: grid; gap: 14px; }
+.group { padding: 14px; border-radius: 16px; border: 1px solid rgba(118, 145, 255, 0.3); overflow-wrap: anywhere; }
+.group p { margin: 6px 0; }
+.group-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.join-request { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.join-request span { flex: 1 1 180px; }
+.group-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.group-form label { flex: 1 1 200px; display: grid; gap: 6px; }
+
+.nav-avatar-link[data-badge]::after { content: attr(data-badge); position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff4b33; color: #fff; font-size: 0.72rem; line-height: 18px; text-align: center; }
