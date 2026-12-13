@@ -277,3 +277,57 @@ html.story-open, html.story-open body { overflow: hidden; }
 .love-greeting { text-align: center; max-width: 560px; margin: 0 auto 20px; overflow-wrap: anywhere; }
 .love-greeting h1 { margin: 0 0 6px; font-family: 'Dancing Script', cursive; font-size: clamp(2.2rem, 9vw, 3.2rem); line-height: 1.15; }
 .love-greeting p { margin: 0; font-size: 1.1rem; line-height: 1.5; }
+
+/* ---------- albums ---------- */
+
+.album { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(100%, 36vh); flex: none; }
+.album.count-1 { grid-template-columns: 1fr; width: min(76%, 34vh); }
+.album figure { margin: 0; aspect-ratio: 1; overflow: hidden; }
+.album img { width: 100%; height: 100%; object-fit: cover; }
+.album.count-3 figure:first-child { grid-column: 1 / -1; aspect-ratio: 2; }
+
+/* photos tossed onto the table one after another */
+.album.dealt figure { padding: 6px 6px 16px; background: #fffaf0; box-shadow: 0 10px 22px rgba(10, 4, 40, 0.3); animation: deal 0.7s cubic-bezier(.2,.9,.3,1.2) backwards; animation-delay: calc(0.5s + var(--i) * 0.55s); rotate: calc((var(--i) - 1.5) * 3deg); }
+.album.tiles figure { border-radius: 16px; animation: pop 0.6s cubic-bezier(.2,.9,.3,1.4) backwards; animation-delay: calc(0.4s + var(--i) * 0.4s); }
+.album.film { display: flex; flex-direction: column; width: min(64%, 24vh); height: min(46vh, 360px); overflow: hidden; padding: 0 14px; gap: 10px; background: repeating-linear-gradient(#160812 0 8px, transparent 8px 18px) left / 8px 100% no-repeat, repeating-linear-gradient(#160812 0 8px, transparent 8px 18px) right / 8px 100% no-repeat; }
+.album.film figure { flex: none; width: 100%; border-radius: 6px; animation: roll 9s ease-in-out 0.6s both; }
+.album.film.count-2 figure { animation-name: roll-short; }
+@keyframes deal { from { opacity: 0; translate: 0 -55vh; rotate: -30deg; scale: 1.5; } }
+@keyframes pop { from { opacity: 0; scale: 0.2; } }
+@keyframes roll { to { translate: 0 -105%; } }
+@keyframes roll-short { to { translate: 0 -25%; } }
+
+/* a hand of cards opening up */
+.album.fan { display: grid; grid-template-columns: 1fr; width: min(56%, 24vh); margin: 14px 0 !important; }
+.album.fan figure { grid-area: 1 / 1; aspect-ratio: 1; padding: 6px 6px 16px; background: #fffaf0; box-shadow: 0 8px 20px rgba(10, 4, 40, 0.35); transform-origin: 50% 130%; rotate: calc((var(--i) - 1.5) * 13deg); animation: open 1s cubic-bezier(.2,.8,.2,1) 0.6s backwards; }
+@keyframes open { from { rotate: 0deg; } }
+
+.album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 7px; background: #fffaf0; border-radius: 3px; box-shadow: 0 12px 26px rgba(10, 4, 40, 0.28); }
+.album-grid.count-1, .album-grid.count-0 { grid-template-columns: 1fr; }
+.album-grid img, .album-grid span { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.album-grid span { display: grid; place-items: center; color: #ff4b33; font-size: 2rem; }
+
+/* ---------- movement ---------- */
+
+/* slow zoom into photos */
+.stage .hero img, .stage .bleed img, .stage .porthole img, .stage .arch img, .stage .heart-photo img, .stage .locket img, .stage .moon img { animation: drift 10s ease-out both; }
+@keyframes drift { from { scale: 1; } to { scale: 1.16; } }
+.stage .hero, .stage .print.small { overflow: hidden; }
+.stage .collage > *, .stage .mosaic > *, .stage .wall li, .stage .months span { animation: pop 0.55s cubic-bezier(.2,.9,.3,1.3) backwards; }
+.stage :is(.collage, .mosaic, .wall, .months) > *:nth-child(2n) { animation-delay: 0.45s; }
+.stage :is(.collage, .mosaic, .wall, .months) > *:nth-child(3n) { animation-delay: 0.65s; }
+.stage :is(.collage, .mosaic, .wall, .months) > *:nth-child(4n) { animation-delay: 0.85s; }
+.stage .divider, .stage .letter .seal { animation: beat 1.2s ease-in-out infinite; }
+@keyframes beat { 15% { scale: 1.35; } 30% { scale: 1; } 45% { scale: 1.2; } 60% { scale: 1; } }
+.burst { position: absolute; z-index: 4; pointer-events: none; color: var(--pop); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+
+@media (max-height: 640px) {
+  .stage:not(.is-full) .album { width: min(70%, 28vh); }
+  .stage:not(.is-full) .album.film { height: 30vh; }
+  .stage:not(.is-full) .album ~ .note + .note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .stage * { animation: none !important; } }
+
+.album.fan { margin-bottom: 46px !important; }
+.album.film.count-4 figure { animation-name: roll-long; }
+@keyframes roll-long { to { translate: 0 -175%; } }

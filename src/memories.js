@@ -4,6 +4,8 @@
 
 import { buildSlides, dayOf, listNames, esc, photoTag, plural, prettyDay, print } from './story-slides.js';
 import { music } from './story-music.js';
+import { albumCard, groupMemories } from './story-groups.js';
+import { burstHearts, playEffects } from './story-effects.js';
 import { historyList, normalizeHistory } from './story-history.js';
 
 let ctx = null;
@@ -196,6 +198,7 @@ function showSlide(index) {
   stage.querySelector('.slide').innerHTML = slide.html;
   loadPhotos(stage);
   paintProgress();
+  playEffects(stage, story.index);
 }
 
 function drawLove() {
@@ -245,8 +248,12 @@ function drawLove() {
     </div>
     <div class="year-picker shelf-tabs">${[['memories', `Memories (${items.length})`], ['history', `History (${historyIn(story.year).length})`]].map(([id, label]) => `<button type="button" class="chip ${story.tab === id ? 'active' : ''}" data-tab="${id}">${label}</button>`).join('')}</div>
     <div data-panel="history" ${story.tab === 'history' ? '' : 'hidden'}>${historyList(historyIn(story.year)) || '<p class="muted">Nothing in the history calendar this year.</p>'}</div>
-    <ul class="shelf" data-panel="memories" ${story.tab === 'memories' ? '' : 'hidden'}>${items.map((item) => `<li>${print(item)}<strong>${esc(item.name || 'Untitled')}</strong>
-      <span class="muted">${prettyDay(item)}</span>${item.message ? `<p>${esc(item.message)}</p>` : ''}</li>`).join('')}</ul>`;
+    <ul class="shelf" data-panel="memories" ${story.tab === 'memories' ? '' : 'hidden'}>${groupMemories(items).map((group) => {
+      if (group.items.length > 1) return albumCard(group);
+      const [item] = group.items;
+      return `<li>${print(item)}<strong>${esc(item.name || 'Untitled')}</strong>
+        <span class="muted">${prettyDay(item)}</span>${item.message ? `<p>${esc(item.message)}</p>` : ''}</li>`;
+    }).join('')}</ul>`;
   loadPhotos(root.querySelector('.shelf'));
   loadPhotos(root.querySelector('[data-panel="history"]'));
   root.querySelector('.stage').classList.toggle('is-full', Boolean(story.full));
