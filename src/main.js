@@ -1555,6 +1555,7 @@ function render() {
       baseUrl: API_BASE_URL,
       apiRequest,
       getToken: () => state.authToken,
+      getName: () => state.name,
       getUserPhoto: (name) => extractPathValue(state.usersByName.get(String(name).toLowerCase()) || ''),
     });
   }
