@@ -2,33 +2,19 @@
 // Each page keeps one DOM node alive, so form input and story position survive
 // the app's full re-renders.
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const SLIDE_MS = 6000;
-const MAX_MEMORY_SLIDES = 24;
+import { buildSlides, dayOf, esc, photoTag, plural, prettyDay, print } from './story-slides.js';
+import { music } from './story-music.js';
 
 let ctx = null;
 let session = '';
 let data = { items: [], loaded: false, loading: false, error: '' };
 const media = new Map();
 const pages = {};
-const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [] };
+const newSeed = () => Math.floor(Math.random() * 2 ** 32);
+const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed() };
 const form = { id: '', filterYear: 0, preview: '' };
 
-function esc(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-// Dates are saved at 12:00 UTC, so the first ten characters are the calendar day.
-const dayOf = (item) => String(item.date || '').slice(0, 10);
 const yearOf = (item) => Number(dayOf(item).slice(0, 4));
-const monthOf = (item) => Number(dayOf(item).slice(5, 7)) - 1;
-const prettyDay = (item) => `${Number(dayOf(item).slice(8, 10))} ${MONTHS[monthOf(item)]}`;
-const plural = (count, one, many) => (count === 1 ? one : many);
 
 function today() {
   const now = new Date();
@@ -78,10 +64,6 @@ function loadPhotos(root) {
   });
 }
 
-function photoTag(path, alt) {
-  return `<img data-photo="${esc(path)}" alt="${esc(alt)}" />`;
-}
-
 /* ---------- data ---------- */
 
 async function loadMemories() {
@@ -107,73 +89,19 @@ function refresh() {
 
 /* ---------- year in review ---------- */
 
-function sample(items, max) {
-  if (items.length <= max) return items;
-  return Array.from({ length: max }, (_, i) => items[Math.round((i * (items.length - 1)) / (max - 1))]);
+// A new edit: other colours and layouts, and another track.
+function remix() {
+  story.seed = newSeed();
+  story.index = 0;
+  music.shuffle(ctx, paintSound);
 }
 
-function print(item, extraClass = '') {
-  return `<figure class="print ${extraClass}">${item.photo ? photoTag(item.photo, item.name || 'Memory') : '<span class="print-blank">❤</span>'}</figure>`;
-}
-
-function buildSlides(year) {
-  const items = memoriesIn(year);
-  const withPhoto = items.filter((item) => item.photo);
-  const perMonth = MONTHS.map((_, month) => items.filter((item) => monthOf(item) === month).length);
-  const top = Math.max(...perMonth);
-  const busiest = perMonth.indexOf(top);
-  const authors = Object.entries(items.reduce((acc, item) => {
-    const name = item.addedBy || 'Someone';
-    acc[name] = (acc[name] || 0) + 1;
-    return acc;
-  }, {})).sort((a, b) => b[1] - a[1]);
-
-  const slides = [{
-    tone: 'cobalt',
-    html: `<div class="ring ring-a"></div><div class="ring ring-b"></div>
-      <h2 class="mega">Our<br>${year}</h2>
-      <p class="lead">The year in photos and little notes.</p>
-      <button type="button" class="story-cta" data-story="play">Play our year</button>`,
-  }, {
-    tone: 'tomato',
-    html: `<div class="collage">${sample(withPhoto, 4).map((item, i) => print(item, `tilt-${i}`)).join('')}</div>
-      <h2 class="giant">${items.length}</h2>
-      <p class="lead">${plural(items.length, 'memory', 'memories')} saved in ${year}</p>`,
-  }, {
-    tone: 'marigold',
-    html: `<h2 class="headline">${MONTHS[busiest]} was our fullest month</h2>
-      <p class="lead">${top} ${plural(top, 'memory', 'memories')}</p>
-      <ol class="months">${perMonth.map((count, month) => `<li class="${count === top ? 'best' : ''}" title="${MONTHS[month]}: ${count}">
-        <span style="height:${(count / top) * 100}%"></span><small>${MONTHS[month][0]}</small></li>`).join('')}</ol>`,
-  }, {
-    tone: 'plum',
-    html: `<h2 class="headline">Our memory keepers</h2>
-      <ul class="keepers">${authors.slice(0, 4).map(([name, count]) => {
-        const avatar = ctx.getUserPhoto(name);
-        return `<li><span class="face">${avatar ? photoTag(avatar, '') : esc(name.slice(0, 1).toUpperCase())}</span>
-          <strong>${esc(name)}</strong><b>${count}</b></li>`;
-      }).join('')}</ul>`,
-  }];
-
-  sample(items, MAX_MEMORY_SLIDES).forEach((item, i) => {
-    slides.push({
-      tone: ['mint', 'pink', 'cobalt', 'marigold'][i % 4],
-      html: `<p class="stamp">${prettyDay(item)}</p>
-        ${print(item, i % 2 ? 'hero tilt-1' : 'hero tilt-0')}
-        <h2 class="title">${esc(item.name || 'A good day')}</h2>
-        ${item.message ? `<p class="note">${esc(item.message)}</p>` : ''}
-        <p class="by">Saved by ${esc(item.addedBy || 'someone')}</p>`,
-    });
-  });
-
-  slides.push({
-    tone: 'tomato',
-    html: `<div class="bookends">${print(items[0], 'tilt-0')}${print(items[items.length - 1], 'tilt-1')}</div>
-      <h2 class="headline">From ${prettyDay(items[0])} to ${prettyDay(items[items.length - 1])}</h2>
-      <p class="lead">Here's to ${year + 1}.</p>
-      <button type="button" class="story-cta" data-story="restart">Watch again</button>`,
-  });
-  return slides;
+function paintSound() {
+  const button = pages.love?.querySelector('[data-story="sound"]');
+  if (!button) return;
+  button.hidden = !music.available;
+  button.textContent = music.muted ? '🔇' : '🔊';
+  button.setAttribute('aria-label', music.muted ? 'Turn music on' : 'Turn music off');
 }
 
 function stopTimer() {
@@ -188,10 +116,11 @@ function startTimer() {
     if (!root || !root.isConnected) {
       story.playing = false;
       stopTimer();
+      music.pause();
       return;
     }
     story.elapsed += 100;
-    if (story.elapsed >= SLIDE_MS) {
+    if (story.elapsed >= story.slides[story.index].seconds * 1000) {
       showSlide(story.index + 1);
     } else {
       paintProgress();
@@ -201,7 +130,7 @@ function startTimer() {
 
 function setPlaying(playing) {
   story.playing = playing;
-  if (playing) startTimer(); else stopTimer();
+  if (playing) { startTimer(); music.play(); } else { stopTimer(); music.pause(); }
   const button = pages.love?.querySelector('[data-story="toggle"]');
   if (button) {
     button.textContent = playing ? '❚❚' : '►';
@@ -211,7 +140,7 @@ function setPlaying(playing) {
 
 function paintProgress() {
   pages.love.querySelectorAll('.progress i').forEach((bar, i) => {
-    const share = i < story.index ? 1 : i > story.index ? 0 : story.playing ? story.elapsed / SLIDE_MS : 1;
+    const share = i < story.index ? 1 : i > story.index ? 0 : story.playing ? story.elapsed / (story.slides[i].seconds * 1000) : 1;
     bar.style.width = `${share * 100}%`;
   });
 }
@@ -220,10 +149,14 @@ function showSlide(index) {
   const last = story.slides.length - 1;
   story.index = Math.max(0, Math.min(last, index));
   story.elapsed = 0;
-  if (index >= last) setPlaying(false);
+  if (index >= last && story.playing) { setPlaying(false); music.play(); }
   const slide = story.slides[story.index];
   const stage = pages.love.querySelector('.stage');
-  stage.className = `stage tone-${slide.tone}`;
+  const [bg, ink, pop] = slide.colors;
+  stage.style.setProperty('--bg', bg);
+  stage.style.setProperty('--ink', ink);
+  stage.style.setProperty('--pop', pop);
+  stage.querySelector('.slide').className = `slide pattern-${slide.pattern}`;
   stage.querySelector('.slide').innerHTML = slide.html;
   loadPhotos(stage);
   paintProgress();
@@ -233,6 +166,7 @@ function drawLove() {
   const root = pages.love;
   stopTimer();
   story.playing = false;
+  music.pause();
 
   if (!data.loaded) {
     root.innerHTML = `<div class="panel"><p class="muted">${esc(data.error || 'Loading your memories...')}</p>
@@ -251,9 +185,9 @@ function drawLove() {
   if (!available.includes(story.year)) {
     const current = new Date().getFullYear();
     story.year = available.includes(current) ? current : available[0];
-    story.index = 0;
+    remix();
   }
-  story.slides = buildSlides(story.year);
+  story.slides = buildSlides(story.year, memoriesIn(story.year), { seed: story.seed, getUserPhoto: ctx.getUserPhoto });
   const items = memoriesIn(story.year);
 
   root.innerHTML = `
@@ -261,6 +195,7 @@ function drawLove() {
     <div class="stage" tabindex="0" aria-label="Year in review. Use the arrow keys to move.">
       <div class="progress">${story.slides.map(() => '<span><i></i></span>').join('')}</div>
       <button type="button" class="toggle" data-story="toggle" aria-label="Play">►</button>
+      <button type="button" class="sound" data-story="sound" hidden>🔊</button>
       <button type="button" class="tap tap-back" data-story="back" aria-label="Previous"></button>
       <button type="button" class="tap tap-next" data-story="next" aria-label="Next"></button>
       <div class="slide" aria-live="polite"></div>
@@ -270,6 +205,7 @@ function drawLove() {
       <span class="muted">${prettyDay(item)}</span>${item.message ? `<p>${esc(item.message)}</p>` : ''}</li>`).join('')}</ul>`;
   loadPhotos(root.querySelector('.shelf'));
   showSlide(Math.min(story.index, story.slides.length - 1));
+  paintSound();
 }
 
 function onLoveClick(event) {
@@ -280,7 +216,8 @@ function onLoveClick(event) {
   const year = event.target.closest('[data-year]');
   if (year) {
     story.year = Number(year.dataset.year);
-    story.index = 0;
+    music.pause();
+    remix();
     drawLove();
     return;
   }
@@ -289,7 +226,8 @@ function onLoveClick(event) {
   if (action === 'back') showSlide(story.index - 1);
   if (action === 'toggle') { setPlaying(!story.playing); paintProgress(); }
   if (action === 'play') { setPlaying(true); showSlide(1); }
-  if (action === 'restart') { showSlide(0); }
+  if (action === 'restart') { music.pause(); remix(); drawLove(); }
+  if (action === 'sound') { music.toggleMute(); paintSound(); }
 }
 
 function onLoveKey(event) {
@@ -481,6 +419,7 @@ function createMemoriesPage() {
 
 function reset() {
   stopTimer();
+  music.reset();
   clearPreview();
   media.forEach((pending) => pending.then((url) => URL.revokeObjectURL(url), () => {}));
   media.clear();
@@ -513,6 +452,7 @@ export function mountMemories(slot, kind, context) {
   // Coming back to a page after being elsewhere picks up what others have added.
   const arriving = !slot.dataset.keep;
   slot.replaceWith(pages[kind]);
+  if (kind === 'love' && arriving) remix();
   if (isNew) {
     if (kind === 'love') drawLove(); else { resetForm(); drawList(); }
   }
