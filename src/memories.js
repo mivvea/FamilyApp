@@ -4,14 +4,15 @@
 
 import { buildSlides, dayOf, esc, photoTag, plural, prettyDay, print } from './story-slides.js';
 import { music } from './story-music.js';
+import { historyList, normalizeHistory } from './story-history.js';
 
 let ctx = null;
 let session = '';
-let data = { items: [], loaded: false, loading: false, error: '' };
+let data = { items: [], history: [], loaded: false, loading: false, error: '' };
 const media = new Map();
 const pages = {};
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
-const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed() };
+const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed(), tab: 'memories' };
 const form = { id: '', filterYear: 0, preview: '' };
 
 const yearOf = (item) => Number(dayOf(item).slice(0, 4));
@@ -24,6 +25,13 @@ function today() {
 function years() {
   return [...new Set(data.items.map(yearOf))].sort((a, b) => b - a);
 }
+
+// The story also covers years that only have calendar history.
+function storyYears() {
+  return [...new Set([...data.items, ...data.history].map(yearOf))].sort((a, b) => b - a);
+}
+
+const historyIn = (year) => data.history.filter((entry) => yearOf(entry) === year);
 
 function memoriesIn(year) {
   return data.items.filter((item) => yearOf(item) === year);
@@ -70,7 +78,12 @@ async function loadMemories() {
   data.loading = true;
   data.error = '';
   try {
-    const result = await ctx.apiRequest('/Memories');
+    // History is a bonus: memories still show if it can't be loaded.
+    const [result, history] = await Promise.all([
+      ctx.apiRequest('/Memories'),
+      ctx.apiRequest('/History').catch(() => []),
+    ]);
+    data.history = normalizeHistory(history);
     data.items = (Array.isArray(result) ? result : [])
       .filter((item) => /^\d{4}-\d{2}-\d{2}/.test(item.date || ''))
       .sort((a, b) => dayOf(a).localeCompare(dayOf(b)));
@@ -191,7 +204,7 @@ function drawLove() {
     return;
   }
 
-  const available = years();
+  const available = storyYears();
   if (!available.length) {
     root.innerHTML = `<div class="panel"><h1>No memories yet</h1>
       <p class="muted">Add your first photo and note, and your year in review appears here.</p>
@@ -204,7 +217,7 @@ function drawLove() {
     story.year = available.includes(current) ? current : available[0];
     remix();
   }
-  story.slides = buildSlides(story.year, memoriesIn(story.year), { seed: story.seed, getUserPhoto: ctx.getUserPhoto });
+  story.slides = buildSlides(story.year, memoriesIn(story.year), { seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year) });
   const items = memoriesIn(story.year);
 
   root.innerHTML = `
@@ -219,10 +232,12 @@ function drawLove() {
       <button type="button" class="tap tap-next" data-story="next" aria-label="Next"></button>
       <div class="slide" aria-live="polite"></div>
     </div>
-    <h2 class="shelf-title">All of ${story.year}</h2>
-    <ul class="shelf">${items.map((item) => `<li>${print(item)}<strong>${esc(item.name || 'Untitled')}</strong>
+    <div class="year-picker shelf-tabs">${[['memories', `Memories (${items.length})`], ['history', `History (${historyIn(story.year).length})`]].map(([id, label]) => `<button type="button" class="chip ${story.tab === id ? 'active' : ''}" data-tab="${id}">${label}</button>`).join('')}</div>
+    <div data-panel="history" ${story.tab === 'history' ? '' : 'hidden'}>${historyList(historyIn(story.year)) || '<p class="muted">Nothing in the history calendar this year.</p>'}</div>
+    <ul class="shelf" data-panel="memories" ${story.tab === 'memories' ? '' : 'hidden'}>${items.map((item) => `<li>${print(item)}<strong>${esc(item.name || 'Untitled')}</strong>
       <span class="muted">${prettyDay(item)}</span>${item.message ? `<p>${esc(item.message)}</p>` : ''}</li>`).join('')}</ul>`;
   loadPhotos(root.querySelector('.shelf'));
+  loadPhotos(root.querySelector('[data-panel="history"]'));
   root.querySelector('.stage').classList.toggle('is-full', Boolean(story.full));
   showSlide(Math.min(story.index, story.slides.length - 1));
   paintSound();
@@ -231,6 +246,13 @@ function drawLove() {
 function onLoveClick(event) {
   if (event.target.closest('[data-action="retry"]')) {
     loadMemories();
+    return;
+  }
+  const tab = event.target.closest('[data-tab]');
+  if (tab) {
+    story.tab = tab.dataset.tab;
+    pages.love.querySelectorAll('[data-tab]').forEach((node) => node.classList.toggle('active', node === tab));
+    pages.love.querySelectorAll('[data-panel]').forEach((node) => { node.hidden = node.dataset.panel !== story.tab; });
     return;
   }
   const year = event.target.closest('[data-year]');
@@ -448,7 +470,7 @@ function reset() {
   media.clear();
   delete pages.love;
   delete pages.memories;
-  data = { items: [], loaded: false, loading: false, error: '' };
+  data = { items: [], history: [], loaded: false, loading: false, error: '' };
   Object.assign(story, { year: 0, index: 0, playing: false, slides: [] });
   Object.assign(form, { id: '', filterYear: 0 });
 }

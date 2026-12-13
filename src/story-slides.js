@@ -16,6 +16,8 @@ const PALETTES = [
 ];
 const PATTERNS = ['rings', 'dots', 'stripes', 'hearts', 'checks', 'sun', 'plain'];
 
+import { addHistorySlides } from './story-history.js';
+
 export function esc(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -49,7 +51,7 @@ function randomFrom(seed) {
 }
 
 // Deals the options in random order and reshuffles only once all have been used.
-function deck(options, random) {
+export function deck(options, random) {
   let cards = [];
   return (fits = () => true) => {
     let at = cards.findIndex(fits);
@@ -92,7 +94,7 @@ const LAYOUTS = {
   words: (m) => `${stamp(m)}<h2 class="headline huge">${title(m)}</h2>${note(m)}${saved(m)}`,
 };
 
-export function buildSlides(year, items, { seed, getUserPhoto }) {
+export function buildSlides(year, items, { seed, getUserPhoto, history = [] }) {
   const random = randomFrom(seed);
   const pick = (list) => list[Math.floor(random() * list.length)];
   const nextPalette = deck(PALETTES, random);
@@ -126,7 +128,7 @@ export function buildSlides(year, items, { seed, getUserPhoto }) {
     <p class="lead">${pick(['The year in photos and little notes.', 'Press play and look back.', 'All the days we wanted to keep.'])}</p>
     <button type="button" class="story-cta" data-story="play">Play our year</button>`, 6);
 
-  add(`<div class="collage">${somePhotos(4).map((m, i) => print(m, `tilt-${i}`)).join('')}</div>
+  if (items.length) add(`<div class="collage">${somePhotos(4).map((m, i) => print(m, `tilt-${i}`)).join('')}</div>
     <h2 class="giant">${items.length}</h2><p class="lead">${plural(items.length, 'memory', 'memories')} saved in ${year}</p>`);
 
   const stats = [];
@@ -169,10 +171,11 @@ export function buildSlides(year, items, { seed, getUserPhoto }) {
   const nextStat = deck(stats, random);
   let statsLeft = stats.length;
   const stat = () => { if (statsLeft > 0) { statsLeft -= 1; nextStat()(); } };
-  stat();
-  stat();
+  if (items.length) { stat(); stat(); }
 
-  add(`<p class="lead">It started with</p>${print(first, 'hero tilt-0')}<h2 class="title">${title(first)}</h2>${stamp(first)}`);
+  addHistorySlides(history, { year, add, pick, random });
+
+  if (items.length) add(`<p class="lead">It started with</p>${print(first, 'hero tilt-0')}<h2 class="title">${title(first)}</h2>${stamp(first)}`);
 
   // Month by month, with the remaining numbers slipped in between.
   const shown = sample(items, MAX_MEMORY_SLIDES);
@@ -186,6 +189,12 @@ export function buildSlides(year, items, { seed, getUserPhoto }) {
     list.forEach(memory);
     if (random() < 0.45) stat();
   });
+  if (!items.length) {
+    add(`<h2 class="headline">That was ${year}</h2>
+      <p class="lead">Add some memories to see photos and notes here too.</p>
+      <button type="button" class="story-cta" data-story="restart">Watch a new mix</button>`);
+    return slides;
+  }
   while (statsLeft > 0) stat();
 
   const flashback = pick(withPhoto.length ? withPhoto : items);
