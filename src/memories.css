@@ -48,14 +48,7 @@
   transition: background-color 300ms ease;
 }
 .stage:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.tone-cobalt { --bg: #2438e8; --ink: #fff7ea; --pop: #ffc22e; }
-.tone-tomato { --bg: #ff4b33; --ink: #25062e; --pop: #fff7ea; }
-.tone-marigold { --bg: #ffc22e; --ink: #25062e; --pop: #2438e8; }
-.tone-plum { --bg: #3b1150; --ink: #fff7ea; --pop: #ff8fc7; }
-.tone-mint { --bg: #7be0b0; --ink: #10233f; --pop: #2438e8; }
-.tone-pink { --bg: #ff8fc7; --ink: #3b1150; --pop: #fff7ea; }
-
-.progress { position: absolute; z-index: 3; top: 14px; left: 16px; right: 16px; display: flex; gap: 3px; }
+.progress { position: absolute; z-index: 3; top: 14px; left: 16px; right: 16px; display: flex; gap: 2px; }
 .progress span { flex: 1; height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--ink) 28%, transparent); }
 .progress i { display: block; width: 0; height: 100%; background: var(--ink); }
 
@@ -77,10 +70,6 @@
 .stamp { padding: 4px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; }
 
 .story-cta { pointer-events: auto; cursor: pointer; margin-top: 18px !important; padding: 14px 28px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; background: var(--pop); color: #25062e; }
-
-.ring { position: absolute; z-index: -1; border-radius: 50%; border: 34px solid var(--pop); }
-.ring-a { width: 280px; height: 280px; top: -90px; left: -100px; }
-.ring-b { width: 340px; height: 340px; right: -160px; bottom: -130px; border-color: #ff4b33; }
 
 .hero { width: min(270px, 78%, 32vh); flex: none; }
 .tilt-0 { rotate: -4deg; }
@@ -114,3 +103,62 @@
 @media (max-width: 720px) {
   .topbar-main .topbar-nav { flex: 1; }
 }
+
+.sound { position: absolute; z-index: 3; top: 28px; right: 60px; width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.sound[hidden] { display: none; }
+.slide { isolation: isolate; }
+
+/* background decorations, drawn in the slide's accent colour */
+.slide[class*='pattern-']::before, .slide[class*='pattern-']::after { content: ''; position: absolute; z-index: -1; }
+.pattern-rings::before { width: 280px; height: 280px; top: -110px; left: -120px; border-radius: 50%; border: 34px solid var(--pop); }
+.pattern-rings::after { width: 300px; height: 300px; right: -180px; bottom: -170px; border-radius: 50%; border: 34px solid var(--pop); }
+.pattern-dots::before { inset: auto 0 0 0; height: 120px; background: radial-gradient(var(--pop) 6px, transparent 7px) 0 0 / 30px 30px; }
+.pattern-stripes::before { left: -20%; right: -20%; bottom: -40px; height: 110px; rotate: -8deg; background: repeating-linear-gradient(var(--pop) 0 14px, transparent 14px 30px); }
+.pattern-checks::before { top: 0; left: 0; bottom: 0; width: 18px; background: repeating-conic-gradient(var(--pop) 0 25%, transparent 0 50%) 0 0 / 18px 18px; }
+.pattern-sun::before { width: 420px; height: 420px; left: calc(50% - 210px); bottom: -320px; border-radius: 50%; background: var(--pop); box-shadow: 0 0 0 24px color-mix(in srgb, var(--pop) 45%, transparent), 0 0 0 52px color-mix(in srgb, var(--pop) 20%, transparent); }
+.pattern-hearts::before { content: '♥' !important; right: -30px; bottom: -70px; font-size: 220px; line-height: 1; color: var(--pop); rotate: -18deg; }
+.pattern-hearts::after { content: '♥' !important; left: -14px; top: 40px; font-size: 90px; line-height: 1; color: var(--pop); rotate: 14deg; }
+
+.huge { font-size: clamp(2.6rem, 14vw, 4rem); }
+.slide > .bleed { position: absolute; inset: 0; z-index: -1; max-width: none; }
+.bleed img { width: 100%; height: 100%; object-fit: cover; }
+.slide:has(.bleed) { justify-content: flex-end; }
+.slide:has(.bleed)::before, .slide:has(.bleed)::after { display: none; }
+.caption { display: grid; justify-items: center; gap: 8px; padding: 16px; border-radius: 20px; background: var(--bg); }
+.caption > * { margin: 0; }
+
+.quote-mark { font-size: 7rem; line-height: 0.6; height: 46px; font-weight: 800; color: var(--pop); }
+blockquote { font-size: 1.7rem; line-height: 1.2; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.bubble { width: 96px; height: 96px; flex: none; border-radius: 50%; overflow: hidden; border: 4px solid var(--ink); }
+.porthole { width: min(290px, 82%, 36vh); aspect-ratio: 1; flex: none; border-radius: 50%; overflow: hidden; border: 10px solid var(--pop); }
+.arch { width: min(270px, 78%, 34vh); aspect-ratio: 3 / 4; flex: none; border-radius: 999px 999px 18px 18px; overflow: hidden; border: 6px solid var(--ink); }
+.bubble img, .porthole img, .arch img, .mosaic img { width: 100%; height: 100%; object-fit: cover; }
+
+.postcard { width: 100%; display: grid; justify-items: center; gap: 10px; padding: 16px; rotate: -2deg; background: #fff7ea; color: #25062e; border: 8px dashed var(--pop); }
+.postcard > * { margin: 0; }
+.card-photo { width: min(220px, 80%, 28vh); }
+.hand { font-size: 1.15rem; font-style: italic; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.print.small { width: min(170px, 50%, 22vh); flex: none; }
+
+.pile { display: grid; width: min(230px, 70%, 30vh); }
+.pile > * { grid-area: 1 / 1; }
+.pile .tilt-1 { translate: 22px 6px; }
+.pile .tilt-2 { translate: -20px 14px; }
+.strip { display: grid; gap: 8px; width: min(150px, 46%, 17vh); }
+
+.seasons { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.seasons li { display: grid; padding: 16px 8px; border-radius: 22px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.seasons li.best { background: var(--pop); color: var(--bg); }
+.seasons span { font-size: 2rem; }
+.seasons b { font-size: 2.4rem; line-height: 1.1; }
+
+.mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 44vh); }
+.mosaic div { aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+
+/* keep text readable over decorations and never squash it */
+.slide[class*='pattern-']::before, .slide[class*='pattern-']::after { opacity: 0.35; }
+.slide > .note, .slide > .title, .slide > .by { flex: none; }
+.note { -webkit-line-clamp: 4; }
+.collage:has(> :only-child) { grid-template-columns: 1fr; width: min(180px, 60%); }
+@media (max-height: 700px) { .note { -webkit-line-clamp: 3; } .arch { width: min(200px, 60%); } }
+.slide > .mega { font-size: clamp(4rem, 21vw, 6.5rem); overflow-wrap: normal; }
