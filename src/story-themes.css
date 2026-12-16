@@ -5,7 +5,12 @@
 .ambient { position: absolute; inset: 0; z-index: 2; display: none; overflow: hidden; pointer-events: none; }
 .stage[data-theme='christmas'] .ambient,
 .stage[data-theme='birthday'] .ambient { display: block; }
-.ambient::before, .ambient::after { content: ''; position: absolute; inset: 0; }
+/* the dotted layer is one tile taller than the stage and slides down by one tile: transform only, no repainting */
+.ambient::before, .ambient::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--tile) * -1); will-change: transform; }
+.ambient::before { --tile: 220px; }
+.ambient::after { --tile: 310px; }
+.stage[data-theme='birthday'] .ambient::before { --tile: 240px; }
+.stage[data-theme='birthday'] .ambient::after { --tile: 340px; }
 
 .stage[data-theme='christmas'] .ambient::before {
   background:
@@ -43,10 +48,10 @@
   background-size: 340px 340px;
   animation: drift-d 13s linear infinite;
 }
-@keyframes drift-a { to { background-position: 0 220px; } }
-@keyframes drift-b { to { background-position: 0 310px; } }
-@keyframes drift-c { to { background-position: 0 240px; } }
-@keyframes drift-d { to { background-position: 0 340px; } }
+@keyframes drift-a { to { transform: translateY(220px); } }
+@keyframes drift-b { to { transform: translateY(310px); } }
+@keyframes drift-c { to { transform: translateY(240px); } }
+@keyframes drift-d { to { transform: translateY(340px); } }
 @keyframes twinkle { 50% { opacity: 0.25; } }
 @keyframes floaty { from { translate: 0 8px; rotate: -4deg; } to { translate: 0 -12px; rotate: 4deg; } }
 

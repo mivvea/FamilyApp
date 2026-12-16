@@ -3,6 +3,8 @@ import { ApiService } from './services/api-service.js';
 import { DataMapper } from './services/data-mapper.js';
 import { mountMemories } from './memories.js';
 import { linked } from './deep-link.js';
+import { queued } from './media-queue.js';
+import { THEMES, suggestTheme } from './story-themes.js';
 import { mountGroups, refreshGroups, updateGroupBadge } from './groups.js';
 
 const app = document.querySelector('#app');
@@ -113,6 +115,9 @@ const state = {
   userEmail: '',
   userBirthday: '',
   userStoryTheme: 'auto',
+  groupUsers: [],
+  greetingUserId: 'me',
+  greetingKind: 'christmas',
 };
 
 const routes = {
@@ -200,9 +205,9 @@ async function fetchProtectedMedia(cacheKey, requestUrl) {
     return;
   }
 
-  const request = fetch(requestUrl, {
+  const request = queued(() => fetch(requestUrl, {
     headers: state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {},
-  })
+  }))
     .then(async (response) => {
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -215,7 +220,7 @@ async function fetchProtectedMedia(cacheKey, requestUrl) {
       }
 
       protectedMediaCache.set(cacheKey, URL.createObjectURL(blob));
-      render();
+      scheduleRender();
     })
     .catch(() => {
       // Keep the existing placeholder UI when protected media cannot be loaded.
@@ -340,6 +345,7 @@ async function refreshProtectedData() {
     ]);
 
     const normalizedUsers = DataMapper.normalizeUsers(users);
+    state.groupUsers = normalizedUsers.filter((user) => user.Id && user.Name).map((user) => ({ id: String(user.Id), name: user.Name }));
     state.usersByName = new Map(
       normalizedUsers
         .filter((user) => user.Name)
@@ -1039,16 +1045,26 @@ function renderProfilePage() {
             <input name="birthday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${escapeAttribute(state.userBirthday)}" />
           </label>
           <label>
-            Year-in-review style
+            Theme (whole website and year in review)
             <select name="storyTheme">
               ${[['auto', 'Automatic (Christmas season, birthday)'], ['classic', 'Classic'], ['christmas', 'Christmas'], ['birthday', 'Birthday']]
                 .map(([value, label]) => `<option value="${value}" ${state.userStoryTheme === value ? 'selected' : ''}>${label}</option>`).join('')}
             </select>
           </label>
-          <div class="row-actions">
-            <button class="button ghost" type="button" data-test-email="christmas">Send me a Christmas test</button>
-            <button class="button ghost" type="button" data-test-email="birthday">Send me a birthday test</button>
-          </div>
+          <fieldset class="greeting-sender">
+            <legend>Send a greeting email</legend>
+            <div class="row-actions">
+              <select data-greeting-user aria-label="Who gets the email">
+                <option value="me" ${state.greetingUserId === 'me' ? 'selected' : ''}>Me (test)</option>
+                ${state.groupUsers.filter((user) => user.name !== state.name).map((user) => `<option value="${escapeAttribute(user.id)}" ${state.greetingUserId === user.id ? 'selected' : ''}>${escapeHtml(user.name)}</option>`).join('')}
+              </select>
+              <select data-greeting-kind aria-label="Which greeting">
+                <option value="christmas" ${state.greetingKind === 'christmas' ? 'selected' : ''}>Christmas 🎄</option>
+                <option value="birthday" ${state.greetingKind === 'birthday' ? 'selected' : ''}>Birthday 🎂</option>
+              </select>
+              <button class="button ghost" type="button" data-send-greeting>Send email</button>
+            </div>
+          </fieldset>
           <div class="media-mode-switch">
             <button class="tab-button ${state.profileEditorMode === 'link' ? 'active' : ''}" type="button" data-profile-mode="link">Use link</button>
             <button class="tab-button ${state.profileEditorMode === 'file' ? 'active' : ''}" type="button" data-profile-mode="file">Upload file</button>
@@ -1180,7 +1196,7 @@ function renderAddedBy(item) {
   return `
     <span class="meta-tag meta-user">
       ${avatarUrl
-        ? `<img class="meta-avatar" src="${escapeAttribute(avatarUrl)}" alt="${escapeAttribute(name)}" />`
+        ? `<img class="meta-avatar" src="${escapeAttribute(avatarUrl)}" alt="${escapeAttribute(name)}" loading="lazy" decoding="async" />`
         : `<span class="meta-avatar meta-avatar-fallback">${escapeHtml((name || 'U').slice(0, 1).toUpperCase())}</span>`}
       <span>${escapeHtml(name)}</span>
     </span>
@@ -1204,7 +1220,7 @@ function renderMediaList({ kind, items, itemField, imageField, emptyText }) {
           return `
             <li class="media-row"${itemCardStyle}>
               <button class="thumb-shell thumb-button" type="button" data-edit-kind="${kind}" data-item-key="${escapeAttribute(itemKey)}" data-photo-edit="true">
-                ${image ? `<img class="media-thumb" src="${escapeAttribute(image)}" alt="${escapeAttribute(title)}" />` : '<div class="media-thumb placeholder-thumb">No image</div>'}
+                ${image ? `<img class="media-thumb" src="${escapeAttribute(image)}" alt="${escapeAttribute(title)}" loading="lazy" decoding="async" />` : '<div class="media-thumb placeholder-thumb">No image</div>'}
               </button>
               <div class="media-copy">
                 <strong>${escapeHtml(title)}</strong>
@@ -1571,6 +1587,16 @@ function renderHistoryCalendar() {
   `;
 }
 
+// Many photos finish downloading close together; one render covers them all.
+let renderTimer = 0;
+function scheduleRender() {
+  if (renderTimer) return;
+  renderTimer = window.setTimeout(() => {
+    renderTimer = 0;
+    render();
+  }, 150);
+}
+
 function render() {
   applyTheme();
   ensureProtectedRoute();
@@ -1619,9 +1645,9 @@ function render() {
     });
   }
 
-  document.querySelectorAll('[data-test-email]').forEach((button) => {
-    button.addEventListener('click', () => sendTestEmail(button.getAttribute('data-test-email')));
-  });
+  document.querySelector('[data-greeting-user]')?.addEventListener('change', (event) => { state.greetingUserId = event.target.value; });
+  document.querySelector('[data-greeting-kind]')?.addEventListener('change', (event) => { state.greetingKind = event.target.value; });
+  document.querySelector('[data-send-greeting]')?.addEventListener('click', sendGreeting);
 
   document.querySelectorAll('[data-go-route]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -2145,13 +2171,17 @@ async function handleEditorFormSubmit(event) {
   }
 }
 
-// Checks the server's mail settings: emails a sample greeting to the saved address
-async function sendTestEmail(kind) {
+// Emails a Christmas or birthday greeting to yourself (a test) or to someone in your groups
+async function sendGreeting() {
+  const toMe = state.greetingUserId === 'me';
+  const path = toMe
+    ? `${endpoints.testGreeting}?kind=${encodeURIComponent(state.greetingKind)}`
+    : `${endpoints.sendGreeting}?userId=${encodeURIComponent(state.greetingUserId)}&kind=${encodeURIComponent(state.greetingKind)}`;
   try {
-    const result = await apiRequest(`${endpoints.testGreeting}?kind=${encodeURIComponent(kind)}`, { method: 'POST' });
-    state.profileStatus = result?.message || 'Test email sent.';
+    const result = await apiRequest(path, { method: 'POST' });
+    state.profileStatus = result?.message || 'Email sent.';
   } catch (error) {
-    state.profileStatus = `Unable to send the test email. ${error.message}`;
+    state.profileStatus = `Unable to send the email. ${error.message}`;
   }
   render();
 }
@@ -2436,7 +2466,13 @@ function escapeAttribute(text) {
 }
 
 function applyTheme() {
-  document.documentElement.setAttribute('data-theme', state.theme);
+  const root = document.documentElement;
+  root.setAttribute('data-theme', state.theme);
+
+  // Christmas or birthday look for the whole site: the profile choice, or the date when it is "auto"
+  const choice = THEMES[state.userStoryTheme] ? state.userStoryTheme : suggestTheme(new Date(), state.userBirthday);
+  if (choice === 'classic') root.removeAttribute('data-season');
+  else root.setAttribute('data-season', choice);
 }
 
 function sanitizeHexColor(value) {
