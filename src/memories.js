@@ -17,7 +17,7 @@ let data = { items: [], history: [], me: '', myBirthday: '', others: [], loaded:
 const media = new Map();
 const pages = {};
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
-const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed(), tab: 'memories', theme: '' };
+const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed(), tab: 'memories', theme: '' }; // theme is only set by an emailed link
 const form = { id: '', filterYear: 0, preview: '' };
 
 const yearOf = (item) => Number(dayOf(item).slice(0, 4));
@@ -238,8 +238,9 @@ function drawLove() {
     if (available.includes(linked.year)) story.year = linked.year;
     linked.pending = false;
   }
-  if (!story.theme) story.theme = suggestTheme(new Date(), data.myBirthday);
-  const theme = themeOf(story.theme);
+  // The profile setting decides; "auto" follows the date (Christmas season, your birthday)
+  const chosen = ctx.getStoryTheme?.();
+  const theme = themeOf(story.theme || (THEMES[chosen] ? chosen : suggestTheme(new Date(), data.myBirthday)));
   setGlyphs(theme.glyphs);
   const birthYear = Number(String(data.myBirthday).slice(0, 4));
   story.slides = buildSlides(story.year, memoriesIn(story.year), {
@@ -256,7 +257,6 @@ function drawLove() {
       <p>${greetingText}</p>
     </header>
     <div class="year-picker">${available.map((year) => `<button type="button" class="chip ${year === story.year ? 'active' : ''}" data-year="${year}">${year}</button>`).join('')}</div>
-    <div class="year-picker theme-picker" aria-label="Style">${Object.values(THEMES).map((option) => `<button type="button" class="chip ${option.id === theme.id ? 'active' : ''}" data-style="${option.id}">${option.icon} ${option.label}</button>`).join('')}</div>
     <div class="stage" data-theme="${theme.id}" tabindex="0" aria-label="Year in review. Use the arrow keys to move.">
       <div class="ambient" aria-hidden="true"></div>
       <div class="progress">${story.slides.map(() => '<span><i></i></span>').join('')}</div>
@@ -293,14 +293,6 @@ function onLoveClick(event) {
     story.tab = tab.dataset.tab;
     pages.love.querySelectorAll('[data-tab]').forEach((node) => node.classList.toggle('active', node === tab));
     pages.love.querySelectorAll('[data-panel]').forEach((node) => { node.hidden = node.dataset.panel !== story.tab; });
-    return;
-  }
-  const style = event.target.closest('[data-style]');
-  if (style) {
-    story.theme = style.dataset.style;
-    story.index = 0;
-    music.pause();
-    drawLove();
     return;
   }
   const year = event.target.closest('[data-year]');

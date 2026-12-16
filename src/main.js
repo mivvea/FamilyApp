@@ -112,6 +112,7 @@ const state = {
   userColor: '',
   userEmail: '',
   userBirthday: '',
+  userStoryTheme: 'auto',
 };
 
 const routes = {
@@ -383,6 +384,7 @@ async function refreshProtectedData() {
       const mine = await apiRequest(endpoints.me).catch(() => null);
       state.userEmail = mine?.email || '';
       state.userBirthday = mine?.birthday || '';
+      state.userStoryTheme = mine?.storyTheme || 'auto';
     }
     state.dishes = DataMapper.normalizeItems(dishes);
     state.myDishes = DataMapper.normalizeItems(myDishes);
@@ -1036,6 +1038,13 @@ function renderProfilePage() {
             Birthday
             <input name="birthday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${escapeAttribute(state.userBirthday)}" />
           </label>
+          <label>
+            Year-in-review style
+            <select name="storyTheme">
+              ${[['auto', 'Automatic (Christmas season, birthday)'], ['classic', 'Classic'], ['christmas', 'Christmas'], ['birthday', 'Birthday']]
+                .map(([value, label]) => `<option value="${value}" ${state.userStoryTheme === value ? 'selected' : ''}>${label}</option>`).join('')}
+            </select>
+          </label>
           <div class="row-actions">
             <button class="button ghost" type="button" data-test-email="christmas">Send me a Christmas test</button>
             <button class="button ghost" type="button" data-test-email="birthday">Send me a birthday test</button>
@@ -1580,6 +1589,7 @@ function render() {
       apiRequest,
       getToken: () => state.authToken,
       getName: () => state.name,
+      getStoryTheme: () => state.userStoryTheme,
       getUserPhoto: (name) => extractPathValue(state.usersByName.get(String(name).toLowerCase()) || ''),
     });
   }
@@ -2163,6 +2173,7 @@ async function handleProfileFormSubmit(event) {
   const photo = String(formData.get('photo') || '').trim();
   const email = String(formData.get('email') || '').trim();
   const birthday = String(formData.get('birthday') || '').trim();
+  const storyTheme = String(formData.get('storyTheme') || 'auto');
 
   try {
     let photoPath = state.userPhotoUrl;
@@ -2178,7 +2189,7 @@ async function handleProfileFormSubmit(event) {
       photoPath = photo;
     }
 
-    const payload = { name, photo: photoPath, darkMode, background, color, email, birthday };
+    const payload = { name, photo: photoPath, darkMode, background, color, email, birthday, storyTheme };
     if (password) {
       payload.password = password;
     }
@@ -2197,6 +2208,7 @@ async function handleProfileFormSubmit(event) {
     state.userColor = color;
     state.userEmail = email;
     state.userBirthday = birthday;
+    state.userStoryTheme = storyTheme;
     state.profilePasswordDraft = password;
     writeStorage('familyapp.name', name);
     writeStorage(`familyapp.userPhoto.${name}`, photoPath);
