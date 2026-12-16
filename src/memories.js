@@ -2,19 +2,22 @@
 // Each page keeps one DOM node alive, so form input and story position survive
 // the app's full re-renders.
 
-import { buildSlides, dayOf, listNames, esc, photoTag, plural, prettyDay, print } from './story-slides.js';
+import { buildSlides } from './story-slides.js';
+import { dayOf, listNames, esc, photoTag, plural, prettyDay, print } from './story-utils.js';
 import { music } from './story-music.js';
 import { albumCard, groupMemories } from './story-groups.js';
-import { burstHearts, playEffects } from './story-effects.js';
+import { burstHearts, playEffects, setGlyphs } from './story-effects.js';
+import { THEMES, isDark, suggestTheme, themeOf } from './story-themes.js';
+import { linked } from './deep-link.js';
 import { historyList, normalizeHistory } from './story-history.js';
 
 let ctx = null;
 let session = '';
-let data = { items: [], history: [], me: '', others: [], loaded: false, loading: false, error: '' };
+let data = { items: [], history: [], me: '', myBirthday: '', others: [], loaded: false, loading: false, error: '' };
 const media = new Map();
 const pages = {};
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
-const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed(), tab: 'memories' };
+const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed(), tab: 'memories', theme: '' };
 const form = { id: '', filterYear: 0, preview: '' };
 
 const yearOf = (item) => Number(dayOf(item).slice(0, 4));
@@ -81,11 +84,13 @@ async function loadMemories() {
   data.error = '';
   try {
     // History is a bonus: memories still show if it can't be loaded.
-    const [result, history, groups] = await Promise.all([
+    const [result, history, groups, profile] = await Promise.all([
       ctx.apiRequest('/Memories'),
       ctx.apiRequest('/History').catch(() => []),
       ctx.apiRequest('/Groups').catch(() => null),
+      ctx.apiRequest('/User/me').catch(() => null),
     ]);
+    data.myBirthday = profile?.birthday || '';
     // Everyone who shares a group with me, for the greeting.
     const people = new Map((groups?.groups || []).flatMap((group) => group.members).map((person) => [person.id, person.name]));
     data.me = people.get(groups?.me) || ctx.getName();
@@ -191,6 +196,7 @@ function showSlide(index) {
   const slide = story.slides[story.index];
   const stage = pages.love.querySelector('.stage');
   const [bg, ink, pop] = slide.colors;
+  stage.style.setProperty('--flake', isDark(bg) ? '#ffffff' : '#9db8d8');
   stage.style.setProperty('--bg', bg);
   stage.style.setProperty('--ink', ink);
   stage.style.setProperty('--pop', pop);
@@ -226,17 +232,33 @@ function drawLove() {
     story.year = available.includes(current) ? current : available[0];
     remix();
   }
-  story.slides = buildSlides(story.year, memoriesIn(story.year), { seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year), me: data.me, others: data.others });
+  // An emailed link picks the theme and year once; after that the viewer decides.
+  if (linked.pending) {
+    if (THEMES[linked.theme]) story.theme = linked.theme;
+    if (available.includes(linked.year)) story.year = linked.year;
+    linked.pending = false;
+  }
+  if (!story.theme) story.theme = suggestTheme(new Date(), data.myBirthday);
+  const theme = themeOf(story.theme);
+  setGlyphs(theme.glyphs);
+  const birthYear = Number(String(data.myBirthday).slice(0, 4));
+  story.slides = buildSlides(story.year, memoriesIn(story.year), {
+    seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year), me: data.me, others: data.others,
+    theme: theme.id, age: birthYear ? story.year - birthYear : 0,
+  });
   const items = memoriesIn(story.year);
 
   const together = data.others.length ? ` with ${esc(listNames(data.others))}` : ' together';
+  const [greetingTitle, greetingText] = theme.greeting(esc(data.me), together, story.year);
   root.innerHTML = `
     <header class="love-greeting">
-      <h1>Dear ${esc(data.me || 'you')},</h1>
-      <p>it was a wonderful year${together}. Let's look back at ${story.year}, one moment at a time.</p>
+      <h1>${greetingTitle}</h1>
+      <p>${greetingText}</p>
     </header>
     <div class="year-picker">${available.map((year) => `<button type="button" class="chip ${year === story.year ? 'active' : ''}" data-year="${year}">${year}</button>`).join('')}</div>
-    <div class="stage" tabindex="0" aria-label="Year in review. Use the arrow keys to move.">
+    <div class="year-picker theme-picker" aria-label="Style">${Object.values(THEMES).map((option) => `<button type="button" class="chip ${option.id === theme.id ? 'active' : ''}" data-style="${option.id}">${option.icon} ${option.label}</button>`).join('')}</div>
+    <div class="stage" data-theme="${theme.id}" tabindex="0" aria-label="Year in review. Use the arrow keys to move.">
+      <div class="ambient" aria-hidden="true"></div>
       <div class="progress">${story.slides.map(() => '<span><i></i></span>').join('')}</div>
       <button type="button" class="toggle" data-story="toggle" aria-label="Play">►</button>
       <button type="button" class="full" data-story="full" aria-label="Full screen">⛶</button>
@@ -273,6 +295,14 @@ function onLoveClick(event) {
     pages.love.querySelectorAll('[data-panel]').forEach((node) => { node.hidden = node.dataset.panel !== story.tab; });
     return;
   }
+  const style = event.target.closest('[data-style]');
+  if (style) {
+    story.theme = style.dataset.style;
+    story.index = 0;
+    music.pause();
+    drawLove();
+    return;
+  }
   const year = event.target.closest('[data-year]');
   if (year) {
     story.year = Number(year.dataset.year);
@@ -288,6 +318,13 @@ function onLoveClick(event) {
   if (action === 'play') { setFull(true); setPlaying(true); showSlide(1); }
   if (action === 'full') setFull(true);
   if (action === 'close') { setFull(false); setPlaying(false); paintProgress(); }
+  if (action === 'reveal') {
+    const stage = pages.love.querySelector('.stage');
+    stage.querySelector('.slide').classList.add('opened');
+    const button = event.target.closest('[data-story="reveal"]');
+    if (button?.dataset.after) button.textContent = button.dataset.after;
+    burstHearts(stage, 50, 45, 28);
+  }
   if (action === 'restart') { music.pause(); remix(); drawLove(); }
   if (action === 'sound') { music.toggleMute(); paintSound(); }
 }

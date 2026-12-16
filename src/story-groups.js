@@ -1,5 +1,5 @@
 // Memories that share a title or a day are one moment, shown together as an album.
-import { dayOf, deck, esc, photoTag, plural, prettyDay } from './story-slides.js';
+import { dayOf, deck, esc, photoTag, plural, prettyDay } from './story-utils.js';
 
 const PHOTOS_PER_SLIDE = 4;
 const MAX_ALBUM_SLIDES = 3;

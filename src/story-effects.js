@@ -9,6 +9,12 @@ const SCENES = [
   [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
 ];
 let lastScene = -1;
+let glyphs = ['♥', '♥', '♥', '✦'];
+
+// Each theme bursts with its own symbols (hearts, snowflakes, party poppers).
+export function setGlyphs(list) {
+  glyphs = list;
+}
 
 function countUp(node) {
   const target = Number(node.textContent);
@@ -28,7 +34,7 @@ export function burstHearts(stage, x = 50, y = 80, count = 14) {
   for (let i = 0; i < count; i += 1) {
     const heart = document.createElement('span');
     heart.className = 'burst';
-    heart.textContent = i % 4 ? '♥' : '✦';
+    heart.textContent = glyphs[i % glyphs.length];
     heart.style.left = `${x}%`;
     heart.style.top = `${y}%`;
     heart.style.fontSize = `${14 + Math.random() * 26}px`;

@@ -48,6 +48,8 @@
   transition: background-color 300ms ease;
 }
 .stage:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* the app's light theme colours headings brown; inside the story they follow the slide */
+:root[data-theme='light'] .stage :is(h1, h2, h3, strong) { color: inherit; }
 .progress { position: absolute; z-index: 3; top: 14px; left: 16px; right: 16px; display: flex; gap: 2px; }
 .progress span { flex: 1; height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--ink) 28%, transparent); }
 .progress i { display: block; width: 0; height: 100%; background: var(--ink); }

@@ -2,6 +2,7 @@ import { API_BASE_URL, endpoints } from './constants.js';
 import { ApiService } from './services/api-service.js';
 import { DataMapper } from './services/data-mapper.js';
 import { mountMemories } from './memories.js';
+import { linked } from './deep-link.js';
 import { mountGroups, refreshGroups, updateGroupBadge } from './groups.js';
 
 const app = document.querySelector('#app');
@@ -45,6 +46,11 @@ function removeStorage(key) {
 
 const initialStoredName = readStorage('familyapp.name');
 const initialStoredTheme = readStorage('familyapp.theme') || 'dark';
+
+// A greeting email opens the themed story: go to the love tab (signing in first if needed)
+if (linked.pending && readStorage('familyapp.authToken')) {
+  window.location.hash = '/love';
+}
 
 const state = {
   route: window.location.hash.replace(/^#/, '') || '/',
@@ -104,6 +110,8 @@ const state = {
   userDarkMode: 0,
   userBackground: '',
   userColor: '',
+  userEmail: '',
+  userBirthday: '',
 };
 
 const routes = {
@@ -371,6 +379,10 @@ async function refreshProtectedData() {
       state.userBackground = sanitizeHexColor(currentUser.Background);
       state.userColor = sanitizeHexColor(currentUser.Color);
       await applyUserThemePreference();
+      // Email stays private, so it isn't part of the shared user list
+      const mine = await apiRequest(endpoints.me).catch(() => null);
+      state.userEmail = mine?.email || '';
+      state.userBirthday = mine?.birthday || '';
     }
     state.dishes = DataMapper.normalizeItems(dishes);
     state.myDishes = DataMapper.normalizeItems(myDishes);
@@ -1016,6 +1028,18 @@ function renderProfilePage() {
             Pick text color
             <input name="colorPicker" type="color" value="${escapeAttribute(state.userColor || '#ffffff')}" />
           </label>
+          <label>
+            Email (for Christmas and birthday greetings)
+            <input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${escapeAttribute(state.userEmail)}" />
+          </label>
+          <label>
+            Birthday
+            <input name="birthday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${escapeAttribute(state.userBirthday)}" />
+          </label>
+          <div class="row-actions">
+            <button class="button ghost" type="button" data-test-email="christmas">Send me a Christmas test</button>
+            <button class="button ghost" type="button" data-test-email="birthday">Send me a birthday test</button>
+          </div>
           <div class="media-mode-switch">
             <button class="tab-button ${state.profileEditorMode === 'link' ? 'active' : ''}" type="button" data-profile-mode="link">Use link</button>
             <button class="tab-button ${state.profileEditorMode === 'file' ? 'active' : ''}" type="button" data-profile-mode="file">Upload file</button>
@@ -1585,6 +1609,10 @@ function render() {
     });
   }
 
+  document.querySelectorAll('[data-test-email]').forEach((button) => {
+    button.addEventListener('click', () => sendTestEmail(button.getAttribute('data-test-email')));
+  });
+
   document.querySelectorAll('[data-go-route]').forEach((button) => {
     button.addEventListener('click', () => {
       navigate(button.getAttribute('data-go-route') || '/');
@@ -1990,7 +2018,7 @@ async function handleAuthSubmit(event) {
     state.authStatus = 'Login successful.';
     await refreshProtectedData();
     await hydrateWelcomeMedia();
-    navigate('/');
+    navigate(linked.pending ? '/love' : '/');
   } catch (error) {
     state.authStatus = `Unable to ${state.authMode === 'login' ? 'login' : 'register'}. ${error.message}`;
   }
@@ -2107,6 +2135,17 @@ async function handleEditorFormSubmit(event) {
   }
 }
 
+// Checks the server's mail settings: emails a sample greeting to the saved address
+async function sendTestEmail(kind) {
+  try {
+    const result = await apiRequest(`${endpoints.testGreeting}?kind=${encodeURIComponent(kind)}`, { method: 'POST' });
+    state.profileStatus = result?.message || 'Test email sent.';
+  } catch (error) {
+    state.profileStatus = `Unable to send the test email. ${error.message}`;
+  }
+  render();
+}
+
 async function handleProfileFormSubmit(event) {
   event.preventDefault();
   const formData = new FormData(event.currentTarget);
@@ -2122,6 +2161,8 @@ async function handleProfileFormSubmit(event) {
   state.profilePasswordDraft = password;
   const photoFile = formData.get('photoFile');
   const photo = String(formData.get('photo') || '').trim();
+  const email = String(formData.get('email') || '').trim();
+  const birthday = String(formData.get('birthday') || '').trim();
 
   try {
     let photoPath = state.userPhotoUrl;
@@ -2137,7 +2178,7 @@ async function handleProfileFormSubmit(event) {
       photoPath = photo;
     }
 
-    const payload = { name, photo: photoPath, darkMode, background, color };
+    const payload = { name, photo: photoPath, darkMode, background, color, email, birthday };
     if (password) {
       payload.password = password;
     }
@@ -2154,6 +2195,8 @@ async function handleProfileFormSubmit(event) {
     state.userDarkMode = Number.isFinite(darkMode) ? Math.max(0, Math.min(2, darkMode)) : 0;
     state.userBackground = background;
     state.userColor = color;
+    state.userEmail = email;
+    state.userBirthday = birthday;
     state.profilePasswordDraft = password;
     writeStorage('familyapp.name', name);
     writeStorage(`familyapp.userPhoto.${name}`, photoPath);

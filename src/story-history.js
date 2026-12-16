@@ -1,6 +1,6 @@
 // Turns calendar history (trips, movies, dishes) into slides and lists.
 // Everything with the same name is one item per year, counted in calendar days.
-import { MONTHS, deck, esc, photoTag, plural, print } from './story-slides.js';
+import { MONTHS, deck, esc, photoTag, plural, print } from './story-utils.js';
 
 export const HISTORY_KINDS = [
   { id: 'travel', title: 'Trips', icon: '✈️' },
