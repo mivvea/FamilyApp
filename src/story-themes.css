@@ -1,6 +1,5 @@
 /* Christmas and birthday looks for the story. Loaded after memories.css. */
 
-.theme-picker { margin-top: -6px; }
 
 /* falling snow or confetti over the whole stage */
 .ambient { position: absolute; inset: 0; z-index: 2; display: none; overflow: hidden; pointer-events: none; }
