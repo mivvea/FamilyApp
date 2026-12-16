@@ -1,5 +1,5 @@
 // Groups: join requests, members, and the badge on the profile button.
-import { esc } from './story-slides.js';
+import { esc } from './story-utils.js';
 
 let ctx = null;
 let session = '';
