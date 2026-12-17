@@ -4,8 +4,14 @@
 /* falling snow or confetti over the whole stage */
 .ambient { position: absolute; inset: 0; z-index: 2; display: none; overflow: hidden; pointer-events: none; }
 .stage[data-theme='christmas'] .ambient,
-.stage[data-theme='birthday'] .ambient { display: block; }
-.ambient::before, .ambient::after { content: ''; position: absolute; inset: 0; }
+.stage[data-theme='birthday'] .ambient,
+.stage[data-theme='anniversary'] .ambient { display: block; }
+/* the dotted layer is one tile taller than the stage and slides down by one tile: transform only, no repainting */
+.ambient::before, .ambient::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--tile) * -1); will-change: transform; }
+.ambient::before { --tile: 220px; }
+.ambient::after { --tile: 310px; }
+.stage[data-theme='birthday'] .ambient::before { --tile: 240px; }
+.stage[data-theme='birthday'] .ambient::after { --tile: 340px; }
 
 .stage[data-theme='christmas'] .ambient::before {
   background:
@@ -43,10 +49,30 @@
   background-size: 340px 340px;
   animation: drift-d 13s linear infinite;
 }
-@keyframes drift-a { to { background-position: 0 220px; } }
-@keyframes drift-b { to { background-position: 0 310px; } }
-@keyframes drift-c { to { background-position: 0 240px; } }
-@keyframes drift-d { to { background-position: 0 340px; } }
+.stage[data-theme='anniversary'] .ambient::before {
+  --tile: 240px;
+  background:
+    radial-gradient(circle at 24px 30px, #ff8fab 0 4px, transparent 5px),
+    radial-gradient(circle at 120px 100px, #e8c473 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at 190px 40px, #fff1f3 0 3px, transparent 4px),
+    radial-gradient(circle at 70px 180px, #ff5d8f 0 4px, transparent 5px),
+    radial-gradient(circle at 200px 200px, #ffd6de 0 3.5px, transparent 4.5px);
+  background-size: 240px 240px;
+  animation: drift-c 11s linear infinite;
+}
+.stage[data-theme='anniversary'] .ambient::after {
+  --tile: 340px;
+  background:
+    radial-gradient(circle at 50px 60px, #e8c473 0 3px, transparent 4px),
+    radial-gradient(circle at 210px 120px, #ff8fab 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at 130px 250px, #fff1f3 0 4px, transparent 5px);
+  background-size: 340px 340px;
+  animation: drift-d 17s linear infinite;
+}
+@keyframes drift-a { to { transform: translateY(220px); } }
+@keyframes drift-b { to { transform: translateY(310px); } }
+@keyframes drift-c { to { transform: translateY(240px); } }
+@keyframes drift-d { to { transform: translateY(340px); } }
 @keyframes twinkle { 50% { opacity: 0.25; } }
 @keyframes floaty { from { translate: 0 8px; rotate: -4deg; } to { translate: 0 -12px; rotate: 4deg; } }
 

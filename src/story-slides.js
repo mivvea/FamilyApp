@@ -10,7 +10,7 @@ import { MONTHS, deck, esc, listNames, monthOf, photoTag, plural, prettyDay, pri
 
 const MAX_MEMORY_SLIDES = 36;
 
-export function buildSlides(year, items, { seed, getUserPhoto, history = [], me = '', others = [], theme: themeId = 'classic', age = 0 }) {
+export function buildSlides(year, items, { seed, getUserPhoto, history = [], me = '', others = [], theme: themeId = 'classic', age = 0, since = '' }) {
   const theme = themeOf(themeId);
   const random = randomFrom(seed);
   const pick = (list) => list[Math.floor(random() * list.length)];
@@ -37,7 +37,7 @@ export function buildSlides(year, items, { seed, getUserPhoto, history = [], me 
   const together = others.length ? ` with ${esc(listNames(others))}` : ' together';
   add(theme.opening({ me, together, pick }), 8);
   add(theme.cover({ year, pick }), 5);
-  theme.extras({ add, age, year, currentYear: new Date().getFullYear() }).forEach((addExtra) => addExtra());
+  theme.extras({ add, age, since, year, currentYear: new Date().getFullYear() }).forEach((addExtra) => addExtra());
 
   const loveNote = deck(theme.notes, random);
   if (items.length) add(`<div class="collage">${somePhotos(4).map((m, i) => print(m, `tilt-${i}`)).join('')}</div>

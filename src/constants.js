@@ -7,6 +7,7 @@ export const endpoints = Object.freeze({
   listUsers: '/User/list',
   me: '/User/me',
   testGreeting: '/Greetings/test',
+  sendGreeting: '/Greetings/send',
   fileUpload: '/File/upload',
   fileBase: '/File',
   helloVideo: '/File/HelloVideo',

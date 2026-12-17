@@ -9,6 +9,7 @@ import { albumCard, groupMemories } from './story-groups.js';
 import { burstHearts, playEffects, setGlyphs } from './story-effects.js';
 import { THEMES, isDark, suggestTheme, themeOf } from './story-themes.js';
 import { linked } from './deep-link.js';
+import { queued } from './media-queue.js';
 import { historyList, normalizeHistory } from './story-history.js';
 
 let ctx = null;
@@ -49,32 +50,50 @@ function photoUrl(path) {
   return /^File\//i.test(clean) ? `${ctx.baseUrl}/${clean}` : `${ctx.baseUrl}/File/${encodeURIComponent(path)}`;
 }
 
-async function fetchPhoto(path) {
-  const response = await fetch(photoUrl(path), { headers: { Authorization: `Bearer ${ctx.getToken()}` } });
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return response.blob();
+function fetchPhoto(path) {
+  return queued(async () => {
+    const response = await fetch(photoUrl(path), { headers: { Authorization: `Bearer ${ctx.getToken()}` } });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response.blob();
+  });
 }
+
+// Photos in long lists load when they scroll close to the screen; story photos load at once.
+const nearScreen = 'IntersectionObserver' in window
+  ? new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      nearScreen.unobserve(entry.target);
+      showPhoto(entry.target);
+    });
+  }, { rootMargin: '400px 0px' })
+  : null;
 
 function loadPhotos(root) {
   root.querySelectorAll('img[data-photo]').forEach((img) => {
-    const path = img.dataset.photo;
-    if (/^(data:|blob:|https?:\/\/)/i.test(path)) {
-      img.src = path;
-      return;
-    }
-    if (!media.has(path)) {
-      media.set(path, fetchPhoto(path).then((blob) => URL.createObjectURL(blob)));
-    }
-    media.get(path).then(
-      (url) => { img.src = url; },
-      () => {
-        media.delete(path);
-        img.classList.add('photo-missing');
-      },
-    );
+    if (nearScreen && !img.closest('.stage')) nearScreen.observe(img);
+    else showPhoto(img);
   });
+}
+
+function showPhoto(img) {
+  const path = img.dataset.photo;
+  if (/^(data:|blob:|https?:\/\/)/i.test(path)) {
+    img.src = path;
+    return;
+  }
+  if (!media.has(path)) {
+    media.set(path, fetchPhoto(path).then((blob) => URL.createObjectURL(blob)));
+  }
+  media.get(path).then(
+    (url) => { img.src = url; },
+    () => {
+      media.delete(path);
+      img.classList.add('photo-missing');
+    },
+  );
 }
 
 /* ---------- data ---------- */
@@ -181,10 +200,16 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && story.full) setFull(false); });
 window.addEventListener('hashchange', () => { if (story.full && window.location.hash !== '#/love') setFull(false); });
 
-function paintProgress() {
-  pages.love.querySelectorAll('.progress i').forEach((bar, i) => {
-    const share = i < story.index ? 1 : i > story.index ? 0 : story.playing ? story.elapsed / (story.slides[i].seconds * 1000) : 1;
-    bar.style.width = `${share * 100}%`;
+// Only the current bar moves while playing; the others are settled when the slide changes.
+function paintProgress(all = false) {
+  const bars = pages.love.querySelectorAll('.progress i');
+  const share = story.playing ? story.elapsed / (story.slides[story.index].seconds * 1000) : 1;
+  if (!all) {
+    if (bars[story.index]) bars[story.index].style.transform = `scaleX(${share})`;
+    return;
+  }
+  bars.forEach((bar, i) => {
+    bar.style.transform = `scaleX(${i < story.index ? 1 : i > story.index ? 0 : share})`;
   });
 }
 
@@ -203,8 +228,22 @@ function showSlide(index) {
   stage.querySelector('.slide').className = `slide pattern-${slide.pattern}`;
   stage.querySelector('.slide').innerHTML = slide.html;
   loadPhotos(stage);
-  paintProgress();
+  paintProgress(true);
   playEffects(stage, story.index);
+}
+
+// The profile setting decides; "auto" follows the date (Christmas season, birthday, anniversary).
+// An emailed link overrides it once.
+let drawnTheme = '';
+
+function currentThemeId() {
+  const chosen = ctx.getStoryTheme?.();
+  return story.theme || (THEMES[chosen] ? chosen : suggestTheme(new Date(), data.myBirthday, ctx.getAnniversaries?.()));
+}
+
+// The setting, birthday or group dates can arrive after the story was drawn
+export function refreshTheme() {
+  if (pages.love?.isConnected && data.loaded && !story.full && !story.playing && currentThemeId() !== drawnTheme) drawLove();
 }
 
 function drawLove() {
@@ -238,14 +277,13 @@ function drawLove() {
     if (available.includes(linked.year)) story.year = linked.year;
     linked.pending = false;
   }
-  // The profile setting decides; "auto" follows the date (Christmas season, your birthday)
-  const chosen = ctx.getStoryTheme?.();
-  const theme = themeOf(story.theme || (THEMES[chosen] ? chosen : suggestTheme(new Date(), data.myBirthday)));
+  const theme = themeOf(currentThemeId());
+  drawnTheme = theme.id;
   setGlyphs(theme.glyphs);
   const birthYear = Number(String(data.myBirthday).slice(0, 4));
   story.slides = buildSlides(story.year, memoriesIn(story.year), {
     seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year), me: data.me, others: data.others,
-    theme: theme.id, age: birthYear ? story.year - birthYear : 0,
+    theme: theme.id, age: birthYear ? story.year - birthYear : 0, since: ctx.getAnniversaries?.()[0] || '',
   });
   const items = memoriesIn(story.year);
 
@@ -306,10 +344,10 @@ function onLoveClick(event) {
   const action = event.target.closest('[data-story]')?.dataset.story;
   if (action === 'next') showSlide(story.index + 1);
   if (action === 'back') showSlide(story.index - 1);
-  if (action === 'toggle') { setPlaying(!story.playing); paintProgress(); }
+  if (action === 'toggle') { setPlaying(!story.playing); paintProgress(true); }
   if (action === 'play') { setFull(true); setPlaying(true); showSlide(1); }
   if (action === 'full') setFull(true);
-  if (action === 'close') { setFull(false); setPlaying(false); paintProgress(); }
+  if (action === 'close') { setFull(false); setPlaying(false); paintProgress(true); }
   if (action === 'reveal') {
     const stage = pages.love.querySelector('.stage');
     stage.querySelector('.slide').classList.add('opened');

@@ -9,6 +9,13 @@ let notice = '';
 let panel = null;
 let request = 0;
 
+// Start dates of my groups, like ['2020-06-14'], for the anniversary theme and video
+export function getAnniversaries() {
+  return data ? data.groups.map((group) => group.anniversary).filter(Boolean) : [];
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
 export function updateGroupBadge() {
   const link = document.querySelector('.nav-avatar-link');
   if (!link) return;
@@ -46,6 +53,7 @@ export async function refreshGroups(context) {
     error = '';
     if (different) draw();
     updateGroupBadge();
+    if (different) ctx.onGroupsChange?.();
     if (changed) ctx.onMembershipChange();
   } catch (failure) {
     if (mine !== request) return;
@@ -68,6 +76,21 @@ function draw() {
       <div class="group-head"><h3>${esc(group.name)}</h3>
         <button type="button" class="button ghost" data-leave="${esc(group.id)}" data-name="${esc(group.name)}">Leave</button></div>
       <p class="muted">${group.members.map((m) => esc(m.name)).join(', ')}</p>
+      <form class="anniversary-form" data-group="${esc(group.id)}">
+        <label>Together since <input name="anniversary" type="date" max="${today()}" value="${esc(group.anniversary || '')}" /></label>
+        <button type="submit" class="button ghost">Save date</button>
+      </form>
+      <div class="greeting-sender" data-group="${esc(group.id)}">
+        <select data-greeting-user aria-label="Who gets the email">
+          ${group.members.map((m) => `<option value="${esc(m.id)}">${m.id === data.me ? 'Me (test)' : esc(m.name)}</option>`).join('')}
+        </select>
+        <select data-greeting-kind aria-label="Which greeting">
+          <option value="anniversary">Anniversary 💞</option>
+          <option value="birthday">Birthday 🎂</option>
+          <option value="christmas">Christmas 🎄</option>
+        </select>
+        <button type="button" class="button ghost" data-send-greeting="${esc(group.id)}">Send email</button>
+      </div>
       ${group.requests.map((person) => `<div class="join-request"><span><strong>${esc(person.name)}</strong> wants to join</span>
         <button type="button" class="button primary" data-approve="${esc(person.id)}" data-group="${esc(group.id)}">Approve</button>
         <button type="button" class="button ghost" data-decline="${esc(person.id)}" data-group="${esc(group.id)}">Decline</button></div>`).join('')}
@@ -93,6 +116,28 @@ async function send(path, method, body, done) {
   }
 }
 
+// Emails a greeting to a group member (or a test to myself); it is signed with my name
+async function sendGreeting(box) {
+  const userId = box.querySelector('[data-greeting-user]').value;
+  const kind = box.querySelector('[data-greeting-kind]').value;
+  const groupId = box.dataset.group;
+  const path = userId === data.me
+    ? `/Greetings/test?kind=${kind}&groupId=${encodeURIComponent(groupId)}`
+    : `/Greetings/send?userId=${encodeURIComponent(userId)}&kind=${kind}&groupId=${encodeURIComponent(groupId)}`;
+  const status = panel.querySelector('[data-groups-status]');
+  const button = box.querySelector('button');
+  button.disabled = true;
+  status.textContent = 'Sending...';
+  try {
+    const result = await ctx.apiRequest(path, { method: 'POST' });
+    notice = result?.message || 'Email sent.';
+  } catch (failure) {
+    notice = `Unable to send the email. ${failure.message}`;
+  }
+  button.disabled = false;
+  status.textContent = notice;
+}
+
 function createPanel() {
   const node = document.createElement('section');
   node.className = 'panel groups-panel';
@@ -102,6 +147,7 @@ function createPanel() {
     <div data-groups-body></div>
     <form class="group-form">
       <label>Group name <input name="name" type="text" maxlength="40" required /></label>
+      <label>Together since <input name="since" type="date" max="${today()}" /></label>
       <button type="submit" class="button primary" value="join">Ask to join</button>
       <button type="submit" class="button ghost" value="create">Create group</button>
     </form>
@@ -110,10 +156,14 @@ function createPanel() {
   node.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.target;
+    if (form.matches('.anniversary-form')) {
+      send(`/Groups/${form.dataset.group}/anniversary`, 'PUT', { anniversary: form.elements.anniversary.value }, 'Date saved.');
+      return;
+    }
     const name = form.elements.name.value.trim();
     if (!name) return;
     const create = event.submitter?.value === 'create';
-    const ok = await send(create ? '/Groups' : '/Groups/join', 'POST', { name },
+    const ok = await send(create ? '/Groups' : '/Groups/join', 'POST', create ? { name, anniversary: form.elements.since.value } : { name },
       create ? 'Group created.' : 'Request sent. A member needs to approve it.');
     if (ok) form.reset();
   });
@@ -121,6 +171,10 @@ function createPanel() {
   node.addEventListener('click', (event) => {
     const button = event.target.closest('button[type="button"]');
     if (!button) return;
+    if (button.dataset.sendGreeting) {
+      sendGreeting(button.closest('.greeting-sender'));
+      return;
+    }
     const { approve, decline, group, leave, name } = button.dataset;
     if (approve) send(`/Groups/${group}/requests/${approve}/approve`, 'POST', null, 'Added to the group.');
     if (decline) send(`/Groups/${group}/requests/${decline}`, 'DELETE', null, 'Request removed.');
