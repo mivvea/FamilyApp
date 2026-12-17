@@ -1,11 +1,11 @@
 import { API_BASE_URL, endpoints } from './constants.js';
 import { ApiService } from './services/api-service.js';
 import { DataMapper } from './services/data-mapper.js';
-import { mountMemories } from './memories.js';
+import { mountMemories, refreshTheme } from './memories.js';
 import { linked } from './deep-link.js';
 import { queued } from './media-queue.js';
 import { THEMES, suggestTheme } from './story-themes.js';
-import { mountGroups, refreshGroups, updateGroupBadge } from './groups.js';
+import { getAnniversaries, mountGroups, refreshGroups, updateGroupBadge } from './groups.js';
 
 const app = document.querySelector('#app');
 
@@ -115,9 +115,6 @@ const state = {
   userEmail: '',
   userBirthday: '',
   userStoryTheme: 'auto',
-  groupUsers: [],
-  greetingUserId: 'me',
-  greetingKind: 'christmas',
 };
 
 const routes = {
@@ -345,7 +342,6 @@ async function refreshProtectedData() {
     ]);
 
     const normalizedUsers = DataMapper.normalizeUsers(users);
-    state.groupUsers = normalizedUsers.filter((user) => user.Id && user.Name).map((user) => ({ id: String(user.Id), name: user.Name }));
     state.usersByName = new Map(
       normalizedUsers
         .filter((user) => user.Name)
@@ -391,6 +387,7 @@ async function refreshProtectedData() {
       state.userEmail = mine?.email || '';
       state.userBirthday = mine?.birthday || '';
       state.userStoryTheme = mine?.storyTheme || 'auto';
+      refreshTheme();
     }
     state.dishes = DataMapper.normalizeItems(dishes);
     state.myDishes = DataMapper.normalizeItems(myDishes);
@@ -986,6 +983,10 @@ function groupsContext() {
     apiRequest,
     getToken: () => state.authToken,
     onMembershipChange: () => refreshProtectedData(),
+    onGroupsChange: () => {
+      applyTheme();
+      refreshTheme();
+    },
   };
 }
 
@@ -1037,7 +1038,7 @@ function renderProfilePage() {
             <input name="colorPicker" type="color" value="${escapeAttribute(state.userColor || '#ffffff')}" />
           </label>
           <label>
-            Email (for Christmas and birthday greetings)
+            Email (for greetings)
             <input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${escapeAttribute(state.userEmail)}" />
           </label>
           <label>
@@ -1047,24 +1048,10 @@ function renderProfilePage() {
           <label>
             Theme (whole website and year in review)
             <select name="storyTheme">
-              ${[['auto', 'Automatic (Christmas season, birthday)'], ['classic', 'Classic'], ['christmas', 'Christmas'], ['birthday', 'Birthday']]
+              ${[['auto', 'Automatic (by date)'], ['classic', 'Classic'], ['christmas', 'Christmas'], ['birthday', 'Birthday'], ['anniversary', 'Anniversary']]
                 .map(([value, label]) => `<option value="${value}" ${state.userStoryTheme === value ? 'selected' : ''}>${label}</option>`).join('')}
             </select>
           </label>
-          <fieldset class="greeting-sender">
-            <legend>Send a greeting email</legend>
-            <div class="row-actions">
-              <select data-greeting-user aria-label="Who gets the email">
-                <option value="me" ${state.greetingUserId === 'me' ? 'selected' : ''}>Me (test)</option>
-                ${state.groupUsers.filter((user) => user.name !== state.name).map((user) => `<option value="${escapeAttribute(user.id)}" ${state.greetingUserId === user.id ? 'selected' : ''}>${escapeHtml(user.name)}</option>`).join('')}
-              </select>
-              <select data-greeting-kind aria-label="Which greeting">
-                <option value="christmas" ${state.greetingKind === 'christmas' ? 'selected' : ''}>Christmas 🎄</option>
-                <option value="birthday" ${state.greetingKind === 'birthday' ? 'selected' : ''}>Birthday 🎂</option>
-              </select>
-              <button class="button ghost" type="button" data-send-greeting>Send email</button>
-            </div>
-          </fieldset>
           <div class="media-mode-switch">
             <button class="tab-button ${state.profileEditorMode === 'link' ? 'active' : ''}" type="button" data-profile-mode="link">Use link</button>
             <button class="tab-button ${state.profileEditorMode === 'file' ? 'active' : ''}" type="button" data-profile-mode="file">Upload file</button>
@@ -1616,6 +1603,7 @@ function render() {
       getToken: () => state.authToken,
       getName: () => state.name,
       getStoryTheme: () => state.userStoryTheme,
+      getAnniversaries,
       getUserPhoto: (name) => extractPathValue(state.usersByName.get(String(name).toLowerCase()) || ''),
     });
   }
@@ -1645,9 +1633,6 @@ function render() {
     });
   }
 
-  document.querySelector('[data-greeting-user]')?.addEventListener('change', (event) => { state.greetingUserId = event.target.value; });
-  document.querySelector('[data-greeting-kind]')?.addEventListener('change', (event) => { state.greetingKind = event.target.value; });
-  document.querySelector('[data-send-greeting]')?.addEventListener('click', sendGreeting);
 
   document.querySelectorAll('[data-go-route]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -2171,21 +2156,6 @@ async function handleEditorFormSubmit(event) {
   }
 }
 
-// Emails a Christmas or birthday greeting to yourself (a test) or to someone in your groups
-async function sendGreeting() {
-  const toMe = state.greetingUserId === 'me';
-  const path = toMe
-    ? `${endpoints.testGreeting}?kind=${encodeURIComponent(state.greetingKind)}`
-    : `${endpoints.sendGreeting}?userId=${encodeURIComponent(state.greetingUserId)}&kind=${encodeURIComponent(state.greetingKind)}`;
-  try {
-    const result = await apiRequest(path, { method: 'POST' });
-    state.profileStatus = result?.message || 'Email sent.';
-  } catch (error) {
-    state.profileStatus = `Unable to send the email. ${error.message}`;
-  }
-  render();
-}
-
 async function handleProfileFormSubmit(event) {
   event.preventDefault();
   const formData = new FormData(event.currentTarget);
@@ -2470,7 +2440,7 @@ function applyTheme() {
   root.setAttribute('data-theme', state.theme);
 
   // Christmas or birthday look for the whole site: the profile choice, or the date when it is "auto"
-  const choice = THEMES[state.userStoryTheme] ? state.userStoryTheme : suggestTheme(new Date(), state.userBirthday);
+  const choice = THEMES[state.userStoryTheme] ? state.userStoryTheme : suggestTheme(new Date(), state.userBirthday, getAnniversaries());
   if (choice === 'classic') root.removeAttribute('data-season');
   else root.setAttribute('data-season', choice);
 }

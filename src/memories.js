@@ -232,6 +232,20 @@ function showSlide(index) {
   playEffects(stage, story.index);
 }
 
+// The profile setting decides; "auto" follows the date (Christmas season, birthday, anniversary).
+// An emailed link overrides it once.
+let drawnTheme = '';
+
+function currentThemeId() {
+  const chosen = ctx.getStoryTheme?.();
+  return story.theme || (THEMES[chosen] ? chosen : suggestTheme(new Date(), data.myBirthday, ctx.getAnniversaries?.()));
+}
+
+// The setting, birthday or group dates can arrive after the story was drawn
+export function refreshTheme() {
+  if (pages.love?.isConnected && data.loaded && !story.full && !story.playing && currentThemeId() !== drawnTheme) drawLove();
+}
+
 function drawLove() {
   const root = pages.love;
   stopTimer();
@@ -263,14 +277,13 @@ function drawLove() {
     if (available.includes(linked.year)) story.year = linked.year;
     linked.pending = false;
   }
-  // The profile setting decides; "auto" follows the date (Christmas season, your birthday)
-  const chosen = ctx.getStoryTheme?.();
-  const theme = themeOf(story.theme || (THEMES[chosen] ? chosen : suggestTheme(new Date(), data.myBirthday)));
+  const theme = themeOf(currentThemeId());
+  drawnTheme = theme.id;
   setGlyphs(theme.glyphs);
   const birthYear = Number(String(data.myBirthday).slice(0, 4));
   story.slides = buildSlides(story.year, memoriesIn(story.year), {
     seed: story.seed, getUserPhoto: ctx.getUserPhoto, history: historyIn(story.year), me: data.me, others: data.others,
-    theme: theme.id, age: birthYear ? story.year - birthYear : 0,
+    theme: theme.id, age: birthYear ? story.year - birthYear : 0, since: ctx.getAnniversaries?.()[0] || '',
   });
   const items = memoriesIn(story.year);
 

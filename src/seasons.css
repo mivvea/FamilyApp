@@ -74,6 +74,34 @@
     linear-gradient(180deg, #fff1f8 0%, #f1e2fb 100%);
 }
 
+/* ---- Anniversary ---- */
+:root[data-season='anniversary'] body::before {
+  --tile: 280px;
+  background:
+    radial-gradient(circle at 30px 40px, #ff8fab 0 4px, transparent 5px),
+    radial-gradient(circle at 140px 120px, #e8c473 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at 220px 60px, #fff1f3 0 3px, transparent 4px),
+    radial-gradient(circle at 80px 220px, #ff5d8f 0 4px, transparent 5px);
+  background-size: 280px 280px;
+}
+/* a row of hearts along the top edge */
+:root[data-season='anniversary'] body::after {
+  content: '♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥';
+  height: 30px; overflow: hidden; white-space: nowrap; text-align: center; line-height: 30px;
+  font-size: 15px; letter-spacing: 6px; color: #ff8fab;
+  animation: season-blink 2.4s ease-in-out infinite;
+}
+:root[data-season='anniversary'][data-theme='dark'] body {
+  background:
+    radial-gradient(circle at top, rgba(255, 93, 143, 0.28), transparent 45%),
+    linear-gradient(180deg, #2a0a1f 0%, #4a0d26 100%);
+}
+:root[data-season='anniversary'][data-theme='light'] body {
+  background:
+    radial-gradient(circle at top, rgba(214, 51, 108, 0.16), transparent 45%),
+    linear-gradient(180deg, #fff0f3 0%, #f6dce4 100%);
+}
+
 @keyframes season-fall { to { transform: translateY(var(--tile)); } }
 @keyframes season-blink { 50% { opacity: 0.45; } }
 

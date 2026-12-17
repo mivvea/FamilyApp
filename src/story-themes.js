@@ -110,14 +110,64 @@ const BIRTHDAY = {
   signoff: (me) => `Happy birthday${me ? `, ${esc(me)}` : ''}`,
 };
 
-export const THEMES = { classic: CLASSIC, christmas: CHRISTMAS, birthday: BIRTHDAY };
+const long = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+const ANNIVERSARY = {
+  id: 'anniversary',
+  label: 'Anniversary',
+  icon: '💞',
+  glyphs: ['♥', '💞', '♥', '✦', '🌹'],
+  palettes: [
+    ['#7a1238', '#fff1f3', '#ff8fab'], ['#2a0a1f', '#ffe9ef', '#e8c473'], ['#ffd6de', '#5c0b2c', '#d6336c'],
+    ['#4a0d26', '#ffe9dc', '#e8c473'], ['#c2185b', '#fff5f8', '#ffd166'], ['#fff0f3', '#7a1238', '#c2185b'],
+    ['#1b1038', '#f3ecff', '#ff8fab'], ['#3b1150', '#fdf0ff', '#ff9ecb'],
+  ],
+  patterns: ['hearts', 'petals', 'rings', 'sparkles', 'bokeh'],
+  notes: [
+    'I would choose you again, every single day.',
+    'Look how much life we have packed into one year.',
+    'Home is wherever you are.',
+    'Every chapter is better with you in it.',
+    'Thank you for being my favourite person.',
+  ],
+  greeting: (me, together, year) => [`Happy anniversary, ${me || 'love'}! 💞`, `look how far we have come${together}. Here is ${year}, one moment at a time.`],
+  opening: ({ me, together, pick }) => `<div class="letter"><span class="seal">💞</span>
+    <p class="script">Happy anniversary${me ? `, ${esc(me)}` : ''}!</p>
+    <p>${pick([`Another year of us${together}.`, `Every year${together} is my favourite.`])}</p>
+    <p>${pick(["Let's remember what we have built.", "Come, let's walk through it again.", "Let's relive the moments we kept."])}</p>
+    <button type="button" class="story-cta" data-story="play">Play our story</button></div>`,
+  cover: ({ year, pick }) => `<h2 class="mega">${pick([`Our<br>${year}`, `Us,<br>${year}`])}</h2><p class="divider">💞</p>
+    <p class="lead">${pick(['The days we chose to keep.', 'A year of us.', 'Our story, one more chapter.'])}</p>`,
+  extras: ({ add, since, year, currentYear }) => {
+    const slides = [];
+    const start = /^\d{4}-\d{2}-\d{2}$/.test(since || '') ? Date.parse(`${since}T12:00:00Z`) : NaN;
+    if (!Number.isNaN(start)) {
+      const days = Math.floor((Date.now() - start) / 86400000);
+      const years = year - Number(since.slice(0, 4));
+      if (days > 0) {
+        slides.push(() => add(`<p class="lead">Together since</p><h2 class="headline huge">${long(since)}</h2>
+          <p class="lead">${years > 0 && year === currentYear ? `${years} ${years === 1 ? 'year' : 'years'}, and counting` : 'where it all began'}</p>`, 6));
+        if (year === currentYear) slides.push(() => add(`<h2 class="giant">${days}</h2><p class="lead">days of us</p>`, 6));
+      }
+    }
+    slides.push(() => add(`<p class="lead">A little something</p>
+      <button type="button" class="reveal" data-story="reveal" data-after="💞" aria-label="Open">💌</button>
+      <p class="gift-note">Every one of these days was worth it. Happy anniversary, I love you.</p>`, 7));
+    return slides;
+  },
+  wish: ({ pick }) => pick(['Here is to every year still ahead of us.', 'Happy anniversary. Always you.', 'Thank you for every day.']),
+  signoff: (me) => `Happy anniversary${me ? `, ${esc(me)}` : ''}`,
+};
+
+export const THEMES = { classic: CLASSIC, christmas: CHRISTMAS, birthday: BIRTHDAY, anniversary: ANNIVERSARY };
 export const themeOf = (id) => THEMES[id] || CLASSIC;
 
 const sameDay = (iso, now) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && Number(iso.slice(5, 7)) === now.getMonth() + 1 && Number(iso.slice(8, 10)) === now.getDate();
 
-// The theme that fits today, used until someone picks one.
-export function suggestTheme(now, birthday) {
+// The theme that fits today, used when the profile says "automatic".
+export function suggestTheme(now, birthday, anniversaries = []) {
   if (sameDay(birthday, now)) return 'birthday';
+  if (anniversaries.some((date) => sameDay(date, now))) return 'anniversary';
   if (now.getMonth() === 11 && now.getDate() <= 26) return 'christmas';
   return 'classic';
 }
