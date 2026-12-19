@@ -105,7 +105,7 @@ select {
 .nav-list {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   align-items: center;
   gap: 0;
   list-style: none;
@@ -120,7 +120,7 @@ select {
   content: '';
   position: absolute;
   inset: 6px auto 6px 6px;
-  width: calc((100% - 12px) / 8);
+  width: calc((100% - 12px) / 9);
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(72, 131, 255, 0.45), rgba(123, 97, 255, 0.42));
   transition: transform 240ms ease;
@@ -952,12 +952,12 @@ code {
     gap: 4px;
     padding: 4px;
     flex-wrap: nowrap;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
   }
 
   .nav-list::before {
     inset: 4px auto 4px 4px;
-    width: calc((100% - 8px) / 8);
+    width: calc((100% - 8px) / 9);
   }
 
   .nav-list a {

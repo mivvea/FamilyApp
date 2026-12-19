@@ -1,5 +1,6 @@
 // Groups: join requests, members, and the badge on the profile button.
 import { esc } from './story-utils.js';
+import { bannerOccasions, birthdayLabel, describe, dismiss, longDate, upcomingOccasions } from './occasions.js';
 
 let ctx = null;
 let session = '';
@@ -17,17 +18,40 @@ export function getAnniversaries() {
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function updateGroupBadge() {
-  const link = document.querySelector('.nav-avatar-link');
+  const link = document.querySelector('.nav-group-link');
   if (!link) return;
-  const waiting = data ? data.groups.reduce((sum, group) => sum + group.requests.length, 0) : 0;
-  if (waiting && session === ctx?.getToken()) {
-    link.dataset.badge = waiting;
-    link.title = `Profile: ${waiting} waiting to join your group`;
+  const signedIn = data && session === ctx?.getToken();
+  const waiting = signedIn ? data.groups.reduce((sum, group) => sum + group.requests.length, 0) : 0;
+  const today = signedIn ? bannerOccasions(data).filter((item) => item.days === 0 && !item.mine).length : 0;
+  if (waiting + today) {
+    link.dataset.badge = waiting + today;
+    link.title = [waiting && `${waiting} waiting to join`, today && `${today} to celebrate today`].filter(Boolean).join(', ');
   } else {
     delete link.dataset.badge;
-    link.title = 'Profile';
+    link.title = 'Groups';
   }
 }
+
+// The banner under the top bar: birthdays, anniversaries and Christmas in the next week
+export function updateOccasionBanner() {
+  const slot = document.querySelector('[data-occasions]');
+  if (!slot) return;
+  const items = data && session === ctx?.getToken() ? bannerOccasions(data) : [];
+  slot.innerHTML = items.map((item) => {
+    const { icon, text } = describe(item);
+    return `<div class="occasion ${item.days === 0 ? 'today' : ''}" role="status"><span class="occasion-icon">${icon}</span><span class="occasion-text">${esc(text)}</span>
+      ${item.mine ? '' : '<a class="button ghost" href="#/group">Send greeting</a>'}
+      <button type="button" class="occasion-close" data-dismiss-occasion="${esc(item.id)}" aria-label="Dismiss">✕</button></div>`;
+  }).join('');
+}
+
+document.addEventListener('click', (event) => {
+  const close = event.target.closest('[data-dismiss-occasion]');
+  if (!close) return;
+  dismiss(close.dataset.dismissOccasion);
+  updateOccasionBanner();
+  updateGroupBadge();
+});
 
 const membership = (value) => JSON.stringify(value?.groups.map((group) => [group.id, group.members.map((m) => m.id).sort()]).sort() || []);
 
@@ -53,6 +77,7 @@ export async function refreshGroups(context) {
     error = '';
     if (different) draw();
     updateGroupBadge();
+    updateOccasionBanner();
     if (different) ctx.onGroupsChange?.();
     if (changed) ctx.onMembershipChange();
   } catch (failure) {
@@ -71,26 +96,45 @@ function draw() {
     return;
   }
 
+  const occasions = upcomingOccasions(data, new Date(), 60);
+  const coming = occasions.length ? `<section class="coming-up"><h3>Coming up</h3><ul>${occasions.map((item) => {
+    const { icon, text } = describe(item);
+    return `<li class="${item.days === 0 ? 'today' : ''}"><span>${icon}</span><span>${esc(text)}</span><small>${longDate(item.date)}</small></li>`;
+  }).join('')}</ul></section>` : '';
+
+  // Which greeting fits this person right now
+  const defaultKind = (member, group) => {
+    const near = (kind, test) => occasions.some((item) => item.kind === kind && item.days <= 14 && test(item));
+    if (near('birthday', (item) => item.userId === member.id)) return 'birthday';
+    if (near('anniversary', (item) => item.groupId === group.id)) return 'anniversary';
+    return near('christmas', () => true) ? 'christmas' : 'anniversary';
+  };
+  const kinds = [['anniversary', 'Anniversary 💞'], ['birthday', 'Birthday 🎂'], ['christmas', 'Christmas 🎄']];
+
+  const member = (person, group) => {
+    const mine = person.id === data.me;
+    const kind = defaultKind(person, group);
+    return `<li class="member" data-user="${esc(person.id)}" data-group="${esc(group.id)}">
+      <span class="face">${esc(person.name.slice(0, 1).toUpperCase())}</span>
+      <div class="member-info"><strong>${esc(person.name)}</strong>${mine ? ' (you)' : ''}
+        <small>${person.birthday ? `🎂 ${esc(birthdayLabel(person.birthday))}` : 'No birthday yet'} · ${person.hasEmail ? '✉️ email saved' : 'no email yet'}</small></div>
+      <div class="greeting-sender">
+        <select data-greeting-kind aria-label="Which greeting">${kinds.map(([value, label]) => `<option value="${value}" ${value === kind ? 'selected' : ''}>${label}</option>`).join('')}</select>
+        <input data-greeting-note type="text" maxlength="300" placeholder="Add a note (optional)" aria-label="Personal note" />
+        <button type="button" class="button ghost" data-send-greeting ${person.hasEmail ? '' : 'disabled title="They have not added an email yet"'}>${mine ? 'Send me a test' : 'Send email'}</button>
+      </div>
+    </li>`;
+  };
+
   const groups = data.groups.map((group) => `
     <li class="group">
       <div class="group-head"><h3>${esc(group.name)}</h3>
         <button type="button" class="button ghost" data-leave="${esc(group.id)}" data-name="${esc(group.name)}">Leave</button></div>
-      <p class="muted">${group.members.map((m) => esc(m.name)).join(', ')}</p>
       <form class="anniversary-form" data-group="${esc(group.id)}">
         <label>Together since <input name="anniversary" type="date" max="${today()}" value="${esc(group.anniversary || '')}" /></label>
         <button type="submit" class="button ghost">Save date</button>
       </form>
-      <div class="greeting-sender" data-group="${esc(group.id)}">
-        <select data-greeting-user aria-label="Who gets the email">
-          ${group.members.map((m) => `<option value="${esc(m.id)}">${m.id === data.me ? 'Me (test)' : esc(m.name)}</option>`).join('')}
-        </select>
-        <select data-greeting-kind aria-label="Which greeting">
-          <option value="anniversary">Anniversary 💞</option>
-          <option value="birthday">Birthday 🎂</option>
-          <option value="christmas">Christmas 🎄</option>
-        </select>
-        <button type="button" class="button ghost" data-send-greeting="${esc(group.id)}">Send email</button>
-      </div>
+      <ul class="members">${group.members.map((person) => member(person, group)).join('')}</ul>
       ${group.requests.map((person) => `<div class="join-request"><span><strong>${esc(person.name)}</strong> wants to join</span>
         <button type="button" class="button primary" data-approve="${esc(person.id)}" data-group="${esc(group.id)}">Approve</button>
         <button type="button" class="button ghost" data-decline="${esc(person.id)}" data-group="${esc(group.id)}">Decline</button></div>`).join('')}
@@ -99,7 +143,7 @@ function draw() {
   const pending = data.pending.map((group) => `<div class="join-request"><span>Waiting for approval to join <strong>${esc(group.name)}</strong></span>
     <button type="button" class="button ghost" data-decline="${esc(data.me)}" data-group="${esc(group.id)}">Cancel request</button></div>`).join('');
 
-  body.innerHTML = `${data.groups.length ? `<ul class="groups">${groups}</ul>` : '<p class="muted">You are not in a group yet, so only you can see what you add.</p>'}${pending}`;
+  body.innerHTML = `${coming}${data.groups.length ? `<ul class="groups">${groups}</ul>` : '<p class="muted">You are not in a group yet, so only you can see what you add.</p>'}${pending}`;
 }
 
 async function send(path, method, body, done) {
@@ -117,15 +161,15 @@ async function send(path, method, body, done) {
 }
 
 // Emails a greeting to a group member (or a test to myself); it is signed with my name
-async function sendGreeting(box) {
-  const userId = box.querySelector('[data-greeting-user]').value;
-  const kind = box.querySelector('[data-greeting-kind]').value;
-  const groupId = box.dataset.group;
-  const path = userId === data.me
-    ? `/Greetings/test?kind=${kind}&groupId=${encodeURIComponent(groupId)}`
-    : `/Greetings/send?userId=${encodeURIComponent(userId)}&kind=${kind}&groupId=${encodeURIComponent(groupId)}`;
+async function sendGreeting(row) {
+  const userId = row.dataset.user;
+  const groupId = row.dataset.group;
+  const kind = row.querySelector('[data-greeting-kind]').value;
+  const note = row.querySelector('[data-greeting-note]').value.trim();
+  const query = `kind=${kind}&groupId=${encodeURIComponent(groupId)}${note ? `&note=${encodeURIComponent(note)}` : ''}`;
+  const path = userId === data.me ? `/Greetings/test?${query}` : `/Greetings/send?userId=${encodeURIComponent(userId)}&${query}`;
   const status = panel.querySelector('[data-groups-status]');
-  const button = box.querySelector('button');
+  const button = row.querySelector('[data-send-greeting]');
   button.disabled = true;
   status.textContent = 'Sending...';
   try {
@@ -143,7 +187,7 @@ function createPanel() {
   node.className = 'panel groups-panel';
   node.innerHTML = `
     <h2>Your groups</h2>
-    <p class="muted">People in the same group see each other's lists, history and memories.</p>
+    <p class="muted">People in the same group see each other's lists, history and memories. Send them a greeting email from here.</p>
     <div data-groups-body></div>
     <form class="group-form">
       <label>Group name <input name="name" type="text" maxlength="40" required /></label>
@@ -171,8 +215,8 @@ function createPanel() {
   node.addEventListener('click', (event) => {
     const button = event.target.closest('button[type="button"]');
     if (!button) return;
-    if (button.dataset.sendGreeting) {
-      sendGreeting(button.closest('.greeting-sender'));
+    if ('sendGreeting' in button.dataset) {
+      sendGreeting(button.closest('.member'));
       return;
     }
     const { approve, decline, group, leave, name } = button.dataset;

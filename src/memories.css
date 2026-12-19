@@ -200,9 +200,33 @@ html.story-open, html.story-open body { overflow: hidden; }
 .group-form label { flex: 1 1 200px; display: grid; gap: 6px; }
 .anniversary-form, .greeting-sender { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 10px; }
 .anniversary-form label { flex: 1 1 180px; display: grid; gap: 6px; }
-.greeting-sender select { flex: 1 1 140px; min-width: 0; }
+.greeting-sender select, .greeting-sender input { flex: 1 1 140px; min-width: 0; }
 
-.nav-avatar-link[data-badge]::after { content: attr(data-badge); position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff4b33; color: #fff; font-size: 0.72rem; line-height: 18px; text-align: center; }
+/* people in a group */
+.members { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.member { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; padding-top: 12px; border-top: 1px solid rgba(118, 145, 255, 0.2); }
+.member .face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(118, 145, 255, 0.28); font-weight: 700; }
+.member-info small { display: block; opacity: 0.75; }
+.member .greeting-sender { grid-column: 1 / -1; margin-top: 0; }
+.coming-up { margin: 14px 0; }
+.coming-up h3 { margin: 0 0 8px; }
+.coming-up ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.coming-up li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+.coming-up li.today { font-weight: 700; }
+.coming-up small { opacity: 0.75; }
+
+/* birthday, anniversary and Christmas notices under the top bar */
+.occasions:empty { display: none; }
+.occasions { display: grid; gap: 8px; margin: 0 0 16px; }
+.occasion { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(118, 145, 255, 0.35); background: rgba(118, 145, 255, 0.14); }
+.occasion.today { border-color: #ff8fab; background: rgba(255, 143, 171, 0.2); }
+.occasion-icon { font-size: 1.4rem; }
+.occasion-text { flex: 1 1 140px; }
+.occasion .button { padding: 6px 12px; font-size: 0.85rem; }
+.occasion-close { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1rem; padding: 6px 8px; opacity: 0.7; }
+.occasion-close:hover, .occasion-close:focus-visible { opacity: 1; }
+
+.nav-group-link[data-badge]::after { content: attr(data-badge); position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff4b33; color: #fff; font-size: 0.72rem; line-height: 18px; text-align: center; }
 
 /* ---------- history ---------- */
 
