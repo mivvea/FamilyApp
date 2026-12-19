@@ -5,7 +5,7 @@ import { mountMemories, refreshTheme } from './memories.js';
 import { linked } from './deep-link.js';
 import { queued } from './media-queue.js';
 import { THEMES, suggestTheme } from './story-themes.js';
-import { getAnniversaries, mountGroups, refreshGroups, updateGroupBadge } from './groups.js';
+import { getAnniversaries, mountGroups, refreshGroups, updateGroupBadge, updateOccasionBanner } from './groups.js';
 
 const app = document.querySelector('#app');
 
@@ -126,6 +126,7 @@ const routes = {
   '/love': renderLovePage,
   '/memories': renderMemoriesPage,
   '/editor': renderEditorPage,
+  '/group': renderGroupPage,
   '/profile': renderProfilePage,
 };
 
@@ -787,7 +788,7 @@ function renderUserIdentity(name) {
 
 function pageTemplate(content) {
   const logoActive = state.route === '/' ? 'active' : '';
-  const navIndex = ['/', '/dishes', '/movies', '/travel', '/history', '/memories', '/love', '/profile'].indexOf(state.route);
+  const navIndex = ['/', '/dishes', '/movies', '/travel', '/history', '/memories', '/love', '/group', '/profile'].indexOf(state.route);
   const shellStyles = [];
   if (state.userBackground) {
     shellStyles.push(`--user-surface-background:${state.userBackground}`);
@@ -811,12 +812,14 @@ function pageTemplate(content) {
                   <li><a class="${state.route === '/history' ? 'active' : ''}" href="#/history" aria-label="History" title="History">📅</a></li>
                   <li><a class="${state.route === '/memories' ? 'active' : ''}" href="#/memories" aria-label="Add memories" title="Add memories">📸</a></li>
                   <li><a class="${state.route === '/love' ? 'active' : ''}" href="#/love" aria-label="Love" title="Love">❤️</a></li>
+                  <li><a class="${state.route === '/group' ? 'active' : ''} nav-group-link" href="#/group" aria-label="Groups" title="Groups">👥</a></li>
                   <li><a class="${state.route === '/profile' ? 'active' : ''} nav-avatar-link" href="#/profile" aria-label="Profile" title="Profile">${renderUserIdentity(state.name || 'User')}</a></li>
                 </ul>
               </nav>
             </div>`
           : '<span class="muted">Sign in to browse your family lists.</span>'}
       </header>
+      <div class="occasions" data-occasions></div>
       <main class="page-content">${content}</main>
     </div>
   `;
@@ -990,12 +993,15 @@ function groupsContext() {
   };
 }
 
+function renderGroupPage() {
+  return pageTemplate('<div data-groups></div>');
+}
+
 function renderProfilePage() {
   const photoPreview = getProfilePhotoPreview();
   const profileSurfaceStyle = getProfileSurfaceStyle();
   const profileTextStyle = state.userColor ? `style="color:${escapeAttribute(state.userColor)};"` : '';
   return pageTemplate(`
-    <div data-groups></div>
     <section class="panel auth-layout">
       <div class="stack profile-preview user-profile-surface" data-profile-surface ${profileSurfaceStyle ? `style="${escapeAttribute(profileSurfaceStyle)}"` : ''}>
         <h1 data-profile-text ${profileTextStyle}>Edit profile</h1>
@@ -1613,6 +1619,7 @@ function render() {
     mountGroups(groupsSlot, groupsContext());
   }
   updateGroupBadge();
+  updateOccasionBanner();
 
   const logoutButton = document.querySelector('[data-action="logout"]');
   if (logoutButton) {
