@@ -34,7 +34,7 @@ let railSignature = '';
 // Each person's own picked colours, so the bar matches the rest of the app
 function railStyle(person) {
   const { background, color } = ctx?.getUserColors?.(person.name) || {};
-  const styles = [background && `background:${background}`, color && `color:${color}`].filter(Boolean);
+  const styles = [background && `--media-row-added-background:${background}`, color && `--media-row-added-color:${color}`].filter(Boolean);
   return styles.length ? ` style="${styles.join(';')}"` : '';
 }
 

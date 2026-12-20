@@ -69,17 +69,21 @@
   .family-rail button.online .presence-dot { background: #34d058; }
   .family-rail button.online small { color: #1f9d3d; opacity: 1; }
   :root[data-theme='light'] .family-rail { background: rgba(255, 248, 235, 0.94); color: #3f3121; }
-  :root.has-me-colors[data-theme] .family-rail { background: var(--me-bg, transparent); color: var(--me-ink, inherit); }
 }
 
-/* The viewer's own colours on the greeting buttons, the family bar and the notices */
-:root.has-me-colors .member-card .button,
-:root.has-me-colors .occasion .button,
-:root.has-me-colors .join-request .button.primary {
-  background: var(--me-bg, transparent);
-  color: var(--me-ink, inherit);
-  border: 2px solid var(--me-ink, currentColor);
+/* Picked colours look the same everywhere: the gradient that the dish and movie rows use */
+.family-rail { --media-row-added-background: var(--me-bg); --media-row-added-color: var(--me-ink); }
+.member-card, .family-rail, .family-rail button {
+  color: var(--media-row-added-color, #e7efff);
+  background:
+    linear-gradient(130deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02)),
+    linear-gradient(120deg, var(--media-row-added-background, rgba(35, 50, 112, 0.55)), rgba(18, 28, 78, 0.42));
 }
-:root.has-me-colors .member-card .button:disabled { opacity: 0.5; }
-:root.has-me-colors .family-rail :is(h2, strong, small),
-.member-card[style] :is(h3, strong, .presence-text:not([data-online])) { color: inherit; }
+:root[data-theme='light'] .member-card, :root[data-theme='light'] .family-rail, :root[data-theme='light'] .family-rail button {
+  color: var(--media-row-added-color, #3f3121);
+  background:
+    linear-gradient(130deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18)),
+    linear-gradient(120deg, var(--media-row-added-background, rgba(255, 248, 235, 0.9)), rgba(241, 228, 207, 0.86));
+}
+.family-rail :is(h2, strong, small), .member-card :is(h3, strong, .member-meta, .presence-text) { color: inherit; }
+.member-card.online .presence-text, .family-rail button.online small { color: #34d058; }
