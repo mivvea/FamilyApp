@@ -2,6 +2,7 @@ import { API_BASE_URL, endpoints } from './constants.js';
 import { ApiService } from './services/api-service.js';
 import { DataMapper } from './services/data-mapper.js';
 import { mountMemories, refreshTheme } from './memories.js';
+import { loadPhotos } from './photos.js';
 import { linked } from './deep-link.js';
 import { queued } from './media-queue.js';
 import { THEMES, suggestTheme } from './story-themes.js';
@@ -79,6 +80,7 @@ const state = {
   randomTravel: null,
   history: [],
   memories: [],
+  memoryPreviewId: '',
   dishesStatus: '',
   moviesStatus: '',
   travelsStatus: '',
@@ -645,6 +647,7 @@ function buildMemoryEntries() {
       entry: { Type: 'memory', Name: title, Photo: '', AddedBy: memory.userName || memory.addedBy || '' },
       kind: '',
       memory: true,
+      memoryId: String(memory.id || ''),
       historyKey: `memory::${memory.id || key + title}`,
       startKey: key,
       endKey: key,
@@ -1332,6 +1335,7 @@ function renderHistoryPage() {
         ${renderHistoryDetailsSection()}
       </div>
     </section>
+    ${renderMemoryDetailsModal()}
     ${renderHistoryDetailsModal()}
   `);
 }
@@ -1391,6 +1395,31 @@ function renderHistoryDetailsModal() {
       </section>
     </div>
   `;
+}
+
+function renderMemoryDetailsModal() {
+  const memory = state.memoryPreviewId && state.memories.find((item) => String(item.id) === state.memoryPreviewId);
+  if (!memory) {
+    return '';
+  }
+  const day = dateKeyToLocalDate(String(memory.date || '').slice(0, 10));
+  return `
+    <div class="history-detail-overlay">
+      <section class="history-detail-modal user-profile-surface" role="dialog" aria-label="Memory details">
+        <div class="history-detail-header">
+          <h4>📸 ${escapeHtml(memory.name || 'Memory')}</h4>
+          <button class="button secondary" type="button" data-memory-close>Close</button>
+        </div>
+        ${memory.photo
+          ? `<img class="history-detail-photo" data-photo="${escapeAttribute(memory.photo)}" alt="${escapeAttribute(memory.name || 'Memory')}" />`
+          : '<div class="history-detail-photo-placeholder">No photo</div>'}
+        <div class="history-detail-grid">
+          <p><strong>Date:</strong> ${escapeHtml(day ? day.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : String(memory.date || ''))}</p>
+          <p><strong>Added by:</strong> ${escapeHtml(memory.addedBy || 'Unknown')}</p>
+          ${memory.message ? `<p><strong>Message:</strong> ${escapeHtml(memory.message)}</p>` : ''}
+        </div>
+      </section>
+    </div>`;
 }
 
 function renderHistoryDetailsSection() {
@@ -1553,13 +1582,15 @@ function renderHistoryCalendar() {
 
           const span = segment.endCol - segment.startCol + 1;
           const { historyItem } = segment;
-          const editAttributes = historyItem.kind
-            ? ` data-history-preview-key="${escapeAttribute(historyItem.historyKey)}"`
-            : '';
+          const editAttributes = historyItem.memory
+            ? ` data-memory-id="${escapeAttribute(historyItem.memoryId)}"`
+            : historyItem.kind
+              ? ` data-history-preview-key="${escapeAttribute(historyItem.historyKey)}"`
+              : '';
           const labelMarkup = `<span class="calendar-item-label">${escapeHtml(historyItem.title)}</span>`;
           const tooltipMarkup = renderHistoryTooltip(historyItem);
           const styleAttribute = ` style="--item-color:${colors[historyItem.kind || (historyItem.memory ? 'memory' : '')] || '#94a3b8'};"`;
-          const content = historyItem.kind
+          const content = historyItem.kind || historyItem.memory
             ? `<button class="calendar-item-chip calendar-item-span-chip" type="button"${editAttributes}${styleAttribute}>${labelMarkup}</button>`
             : `<span class="calendar-item-chip calendar-item-span-chip static"${styleAttribute}>${labelMarkup}</span>`;
 
@@ -1853,6 +1884,25 @@ function render() {
       render();
     });
   });
+
+  document.querySelectorAll('[data-memory-id]').forEach((element) => {
+    element.addEventListener('click', () => {
+      state.memoryPreviewId = element.getAttribute('data-memory-id') || '';
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-memory-close]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.memoryPreviewId = '';
+      render();
+    });
+  });
+
+  const memoryModal = document.querySelector('.history-detail-modal [data-photo]');
+  if (memoryModal) {
+    loadPhotos(memoryModal.parentElement);
+  }
 
   document.querySelectorAll('[data-history-preview-key]').forEach((element) => {
     element.addEventListener('click', () => {

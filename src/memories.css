@@ -334,3 +334,19 @@ html.story-open, html.story-open body { overflow: hidden; }
 .album.fan { margin-bottom: 46px !important; }
 .album.film.count-4 figure { animation-name: roll-long; }
 @keyframes roll-long { to { translate: 0 -175%; } }
+
+/* ---------- PC and TV: the story fills a wide screen ---------- */
+/* The slides are laid out like a phone screen; on a wide screen the whole slide is
+   scaled up to the height that is available (--fit is set from the stage size). */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .stage { width: min(100%, 1180px); height: min(84vh, 760px); min-height: 460px; }
+  .stage.is-full { width: 100%; height: 100vh; height: 100dvh; min-height: 0; }
+  .stage[data-wide] .slide, .is-full[data-wide] .slide {
+    position: absolute; left: 50%; top: 50%; margin: 0;
+    width: 560px; height: 780px;
+    transform: translate(-50%, -50%) scale(var(--fit, 1));
+    transform-origin: center;
+  }
+  .stage[data-wide] .months { height: 250px; }
+  .stage[data-wide] .progress { left: 24px; right: 24px; }
+}

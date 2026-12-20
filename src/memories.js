@@ -129,6 +129,24 @@ function setPlaying(playing) {
   }
 }
 
+// On a wide screen (PC, TV) the slide is a phone-shaped box scaled up to fill the stage.
+const WIDE = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)');
+let stageWatcher;
+function fitStage(stage) {
+  if (!stage) return;
+  const apply = () => {
+    const wide = WIDE.matches && stage.clientHeight > 0;
+    stage.toggleAttribute('data-wide', wide);
+    if (wide) stage.style.setProperty('--fit', Math.min(2.6, stage.clientHeight / 780, stage.clientWidth / 560).toFixed(3));
+  };
+  apply();
+  stageWatcher?.disconnect();
+  if ('ResizeObserver' in window) {
+    stageWatcher = new ResizeObserver(apply);
+    stageWatcher.observe(stage);
+  }
+}
+
 // Full screen uses a fixed layer, which also works on iPhone. Where the browser
 // supports it, the address bar is hidden too.
 function setFull(full) {
@@ -263,6 +281,7 @@ function drawLove() {
   loadPhotos(root.querySelector('.shelf'));
   loadPhotos(root.querySelector('[data-panel="history"]'));
   root.querySelector('.stage').classList.toggle('is-full', Boolean(story.full));
+  fitStage(root.querySelector('.stage'));
   showSlide(Math.min(story.index, story.slides.length - 1));
   paintSound();
 }
@@ -406,6 +425,8 @@ async function onSubmit(event) {
   button.disabled = false;
 }
 
+const RECENT = 6;
+
 function drawList() {
   const root = pages.memories;
   const list = root.querySelector('[data-list]');
@@ -414,16 +435,17 @@ function drawList() {
       ${data.error ? '<button type="button" class="button primary" data-action="retry">Try again</button>' : ''}`;
     return;
   }
-  const available = years();
-  if (!available.length) {
+  if (!data.items.length) {
     list.innerHTML = '<div class="empty-state">No memories yet. Your first one will show up here.</div>';
     return;
   }
-  if (!available.includes(form.filterYear)) form.filterYear = available[0];
 
+  // Only the newest few are drawn (and their photos downloaded); everything else is in the calendar and the story.
+  const latest = [...data.items].sort((a, b) => String(b.id).localeCompare(String(a.id))).slice(0, RECENT);
+  const hidden = data.items.length - latest.length;
   list.innerHTML = `
-    <div class="year-picker">${available.map((year) => `<button type="button" class="chip ${year === form.filterYear ? 'active' : ''}" data-year="${year}">${year}</button>`).join('')}</div>
-    <ul class="memory-rows">${memoriesIn(form.filterYear).reverse().map((item) => `<li>
+    <h2 class="recent-title">Recently added</h2>
+    <ul class="memory-rows">${latest.map((item) => `<li>
       ${print(item)}
       <div><strong>${esc(item.name || 'Untitled')}</strong>
         <span class="muted">${prettyDay(item)}, by ${esc(item.addedBy || 'someone')}</span>
@@ -431,7 +453,8 @@ function drawList() {
           <button type="button" class="button secondary" data-edit="${esc(item.id)}">Edit</button>
           <button type="button" class="button danger" data-delete="${esc(item.id)}">Delete</button>
         </div>
-      </div></li>`).join('')}</ul>`;
+      </div></li>`).join('')}</ul>
+    ${hidden > 0 ? `<p class="muted">${hidden} older ${hidden === 1 ? 'memory is' : 'memories are'} in the History calendar and the Love tab.</p>` : ''}`;
   loadPhotos(list);
 }
 
@@ -440,7 +463,6 @@ async function onMemoriesClick(event) {
   if (!target) return;
   if (target.dataset.action === 'retry') loadMemories();
   if (target.dataset.action === 'cancel') { resetForm(); setStatus(''); }
-  if (target.dataset.year) { form.filterYear = Number(target.dataset.year); drawList(); }
   if (target.dataset.edit) {
     const item = data.items.find((entry) => entry.id === target.dataset.edit);
     if (item) editMemory(item);
