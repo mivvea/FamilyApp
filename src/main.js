@@ -1379,14 +1379,6 @@ function renderHistoryDetailsModal() {
     return '';
   }
 
-  const itemType = String(historyItem.entry?.Type || historyItem.kind || 'item').trim() || 'item';
-  const addedBy = String(
-    historyItem.entry?.AddedBy
-    || historyItem.entry?.AddedByName
-    || historyItem.entry?.UserName
-    || historyItem.entry?.CreatedBy
-    || ''
-  ).trim() || 'Unknown';
   const photoUrl = resolveMediaUrl(historyItem.entry?.Photo || '');
   const historyId = String(historyItem.entry?.id || historyItem.entry?.Id || '').trim();
   const historySurfaceStyle = getHistorySurfaceStyle(historyItem);
@@ -1403,12 +1395,6 @@ function renderHistoryDetailsModal() {
         ${photoUrl
           ? `<img class="history-detail-photo" src="${escapeAttribute(photoUrl)}" alt="${escapeAttribute(`${historyItem.title} photo`)}" loading="lazy" />`
           : '<div class="history-detail-photo-placeholder">No photo</div>'}
-        <div class="history-detail-grid"${textStyle}>
-          <p><strong>Type:</strong> ${escapeHtml(itemType)}</p>
-          <p><strong>Added by:</strong> ${escapeHtml(addedBy)}</p>
-          <p><strong>Start:</strong> ${escapeHtml(formatHistoryDateTime(historyItem.startAt))}</p>
-          <p><strong>End:</strong> ${escapeHtml(formatHistoryDateTime(historyItem.endAt))}</p>
-        </div>
         <div class="history-detail-actions">
           <button class="button secondary" type="button" data-history-detail-edit="${escapeAttribute(historyItem.historyKey)}">Edit</button>
           <button class="button danger" type="button" data-history-detail-delete="${escapeAttribute(historyId)}">Delete</button>
@@ -1496,14 +1482,6 @@ function renderHistoryCalendar() {
   };
 
   const renderHistoryTooltip = (historyItem) => {
-    const itemType = String(historyItem.entry?.Type || historyItem.kind || 'item').trim() || 'item';
-    const addedBy = String(
-      historyItem.entry?.AddedBy
-      || historyItem.entry?.AddedByName
-      || historyItem.entry?.UserName
-      || historyItem.entry?.CreatedBy
-      || ''
-    ).trim() || 'Unknown';
     const photoUrl = resolveMediaUrl(historyItem.entry?.Photo || '');
     const photoMarkup = photoUrl
       ? `<img class="calendar-tooltip-photo" src="${escapeAttribute(photoUrl)}" alt="${escapeAttribute(`${historyItem.title} photo`)}" loading="lazy" />`
@@ -1513,10 +1491,6 @@ function renderHistoryCalendar() {
       <span class="calendar-item-tooltip" role="tooltip">
         <strong>${escapeHtml(historyItem.title)}</strong>
         ${photoMarkup}
-        <span><b>Type:</b> ${escapeHtml(itemType)}</span>
-        <span><b>Added by:</b> ${escapeHtml(addedBy)}</span>
-        <span><b>Start:</b> ${escapeHtml(formatTooltipDateTime(historyItem.startAt))}</span>
-        <span><b>End:</b> ${escapeHtml(formatTooltipDateTime(historyItem.endAt))}</span>
       </span>
     `;
   };
