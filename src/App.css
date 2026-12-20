@@ -776,7 +776,10 @@ input::placeholder {
 }
 
 .history-detail-photo {
-  object-fit: cover;
+  height: auto;
+  max-height: min(62vh, 480px);
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 

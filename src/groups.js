@@ -31,6 +31,13 @@ export function getAnniversaries() {
 let rail = null;
 let railSignature = '';
 
+// Each person's own picked colours, so the bar matches the rest of the app
+function railStyle(person) {
+  const { background, color } = ctx?.getUserColors?.(person.name) || {};
+  const styles = [background && `background:${background}`, color && `color:${color}`].filter(Boolean);
+  return styles.length ? ` style="${styles.join(';')}"` : '';
+}
+
 function drawRail() {
   const current = family();
   const others = current && data ? current.members.filter((person) => person.id !== data.me) : [];
@@ -52,12 +59,12 @@ function drawRail() {
   }
   if (!rail.isConnected) document.body.append(rail);
   const sorted = [...others].sort((a, b) => Number(isOnline(b)) - Number(isOnline(a)) || a.name.localeCompare(b.name));
-  const signature = JSON.stringify([current.name, sorted.map((person) => [person.id, person.name, person.photo, isOnline(person), lastSeenText(person)])]);
+  const signature = JSON.stringify([current.name, sorted.map((person) => [person.id, person.name, person.photo, isOnline(person), lastSeenText(person), railStyle(person)])]);
   if (signature === railSignature) return;
   railSignature = signature;
   const online = sorted.filter(isOnline).length;
   rail.innerHTML = `<h2>${esc(current.name)} <small>${online ? `${online} online` : 'Nobody online'}</small></h2>
-    <ul>${sorted.map((person) => `<li><button type="button" data-rail-person class="${isOnline(person) ? 'online' : ''}">
+    <ul>${sorted.map((person) => `<li><button type="button" data-rail-person class="${isOnline(person) ? 'online' : ''}"${railStyle(person)}>
       <span class="avatar">${esc(person.name.slice(0, 1).toUpperCase())}${person.photo ? `<img data-photo="${esc(person.photo)}" alt="" />` : ''}</span>
       <span class="rail-text"><strong>${esc(person.name)}</strong><small>${esc(lastSeenText(person))}</small></span>
       <i class="presence-dot" aria-hidden="true"></i></button></li>`).join('')}</ul>`;

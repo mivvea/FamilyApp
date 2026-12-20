@@ -1,7 +1,7 @@
 import { API_BASE_URL, endpoints } from './constants.js';
 import { ApiService } from './services/api-service.js';
 import { DataMapper } from './services/data-mapper.js';
-import { mountMemories, refreshTheme } from './memories.js';
+import { mountMemories, refreshTheme, requestMemoryEdit } from './memories.js';
 import { loadPhotos } from './photos.js';
 import { linked } from './deep-link.js';
 import { queued } from './media-queue.js';
@@ -1014,11 +1014,32 @@ function renderEditorPage() {
   `);
 }
 
+// The calendar keeps its own copy of the memories, so it is refreshed after they change.
+async function reloadMemories() {
+  const memories = await apiRequest('/Memories').catch(() => null);
+  if (Array.isArray(memories)) {
+    state.memories = memories;
+  }
+  if (state.route === '/history') {
+    render();
+  }
+}
+
+window.addEventListener('memories-changed', () => { reloadMemories(); });
+
 function groupsContext() {
   return {
     apiRequest,
     baseUrl: API_BASE_URL,
     getToken: () => state.authToken,
+    // The colours a person picked in their profile, for the family bar
+    getUserColors: (name) => {
+      const key = String(name || '').toLowerCase();
+      return {
+        background: sanitizeHexColor(state.userBackgroundByName.get(key) || ''),
+        color: sanitizeHexColor(state.userColorByName.get(key) || ''),
+      };
+    },
     onMembershipChange: () => refreshProtectedData(),
     onGroupsChange: () => {
       applyTheme();
@@ -1403,9 +1424,10 @@ function renderMemoryDetailsModal() {
     return '';
   }
   const day = dateKeyToLocalDate(String(memory.date || '').slice(0, 10));
+  const surface = getHistorySurfaceStyle({ AddedBy: memory.addedBy });
   return `
     <div class="history-detail-overlay">
-      <section class="history-detail-modal user-profile-surface" role="dialog" aria-label="Memory details">
+      <section class="history-detail-modal user-profile-surface" role="dialog" aria-label="Memory details" data-profile-surface ${surface ? `style="${escapeAttribute(surface)}"` : ''}>
         <div class="history-detail-header">
           <h4>📸 ${escapeHtml(memory.name || 'Memory')}</h4>
           <button class="button secondary" type="button" data-memory-close>Close</button>
@@ -1417,6 +1439,10 @@ function renderMemoryDetailsModal() {
           <p><strong>Date:</strong> ${escapeHtml(day ? day.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : String(memory.date || ''))}</p>
           <p><strong>Added by:</strong> ${escapeHtml(memory.addedBy || 'Unknown')}</p>
           ${memory.message ? `<p><strong>Message:</strong> ${escapeHtml(memory.message)}</p>` : ''}
+        </div>
+        <div class="history-detail-actions">
+          <button class="button secondary" type="button" data-memory-edit="${escapeAttribute(memory.id)}">Edit</button>
+          <button class="button danger" type="button" data-memory-delete="${escapeAttribute(memory.id)}">Delete</button>
         </div>
       </section>
     </div>`;
@@ -1896,6 +1922,31 @@ function render() {
     button.addEventListener('click', () => {
       state.memoryPreviewId = '';
       render();
+    });
+  });
+
+  document.querySelectorAll('[data-memory-edit]').forEach((button) => {
+    button.addEventListener('click', () => {
+      requestMemoryEdit(button.getAttribute('data-memory-edit') || '');
+      state.memoryPreviewId = '';
+      navigate('/memories');
+    });
+  });
+
+  document.querySelectorAll('[data-memory-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const id = button.getAttribute('data-memory-delete') || '';
+      const memory = state.memories.find((item) => String(item.id) === id);
+      if (!window.confirm(`Delete "${memory?.name || 'this memory'}"? Its photo is deleted too.`)) {
+        return;
+      }
+      try {
+        await apiRequest(`/Memories/${id}`, { method: 'DELETE' });
+        state.memoryPreviewId = '';
+        await reloadMemories();
+      } catch (error) {
+        window.alert(`Couldn't delete the memory. ${error.message}`);
+      }
     });
   });
 

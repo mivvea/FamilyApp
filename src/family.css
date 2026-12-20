@@ -59,7 +59,8 @@
   .family-rail h2 small { font-weight: 500; opacity: 0.65; }
   .family-rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .family-rail button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; cursor: pointer; position: relative; }
-  .family-rail button:hover, .family-rail button:focus-visible { background: rgba(128, 138, 160, 0.16); }
+  .family-rail button:hover, .family-rail button:focus-visible { filter: brightness(0.94); outline: none; }
+  .family-rail button { border: 1px solid rgba(128, 138, 160, 0.18); }
   .family-rail .avatar { width: 36px; height: 36px; font-size: 1rem; flex: none; }
   .family-rail .rail-text { display: grid; min-width: 0; }
   .family-rail .rail-text strong, .family-rail .rail-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
