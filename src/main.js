@@ -812,7 +812,7 @@ function pageTemplate(content) {
                   <li><a class="${state.route === '/history' ? 'active' : ''}" href="#/history" aria-label="History" title="History">📅</a></li>
                   <li><a class="${state.route === '/memories' ? 'active' : ''}" href="#/memories" aria-label="Add memories" title="Add memories">📸</a></li>
                   <li><a class="${state.route === '/love' ? 'active' : ''}" href="#/love" aria-label="Love" title="Love">❤️</a></li>
-                  <li><a class="${state.route === '/group' ? 'active' : ''} nav-group-link" href="#/group" aria-label="Groups" title="Groups">👥</a></li>
+                  <li><a class="${state.route === '/group' ? 'active' : ''} nav-group-link" href="#/group" aria-label="Family" title="Family">👨‍👩‍👧</a></li>
                   <li><a class="${state.route === '/profile' ? 'active' : ''} nav-avatar-link" href="#/profile" aria-label="Profile" title="Profile">${renderUserIdentity(state.name || 'User')}</a></li>
                 </ul>
               </nav>
@@ -984,6 +984,7 @@ function renderEditorPage() {
 function groupsContext() {
   return {
     apiRequest,
+    baseUrl: API_BASE_URL,
     getToken: () => state.authToken,
     onMembershipChange: () => refreshProtectedData(),
     onGroupsChange: () => {

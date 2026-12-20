@@ -188,32 +188,6 @@ html.story-open, html.story-open body { overflow: hidden; }
 
 /* ---------- groups ---------- */
 
-.groups-panel { margin-bottom: 24px; }
-.groups-panel h2, .group h3 { margin: 0; }
-.groups { list-style: none; padding: 0; display: grid; gap: 14px; }
-.group { padding: 14px; border-radius: 16px; border: 1px solid rgba(118, 145, 255, 0.3); overflow-wrap: anywhere; }
-.group p { margin: 6px 0; }
-.group-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.join-request { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-.join-request span { flex: 1 1 180px; }
-.group-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
-.group-form label { flex: 1 1 200px; display: grid; gap: 6px; }
-.anniversary-form, .greeting-sender { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 10px; }
-.anniversary-form label { flex: 1 1 180px; display: grid; gap: 6px; }
-.greeting-sender select, .greeting-sender input { flex: 1 1 140px; min-width: 0; }
-
-/* people in a group */
-.members { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
-.member { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; padding-top: 12px; border-top: 1px solid rgba(118, 145, 255, 0.2); }
-.member .face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(118, 145, 255, 0.28); font-weight: 700; }
-.member-info small { display: block; opacity: 0.75; }
-.member .greeting-sender { grid-column: 1 / -1; margin-top: 0; }
-.coming-up { margin: 14px 0; }
-.coming-up h3 { margin: 0 0 8px; }
-.coming-up ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.coming-up li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
-.coming-up li.today { font-weight: 700; }
-.coming-up small { opacity: 0.75; }
 
 /* birthday, anniversary and Christmas notices under the top bar */
 .occasions:empty { display: none; }
