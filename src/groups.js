@@ -196,7 +196,7 @@ function memberCard(person, group, occasions) {
   const mine = person.id === data.me;
   const kind = defaultKind(person, group, occasions);
   const open = openSenders.has(person.id);
-  return `<li class="member-card" data-user="${esc(person.id)}" data-group="${esc(group.id)}">
+  return `<li class="member-card" data-user="${esc(person.id)}" data-group="${esc(group.id)}"${railStyle(person)}>
     <div class="avatar"><span class="avatar-fallback">${esc(person.name.slice(0, 1).toUpperCase())}</span>${person.photo ? `<img data-photo="${esc(person.photo)}" alt="" />` : ''}<i class="presence-dot"></i></div>
     <h3>${esc(person.name)}${mine ? ' <span class="tag">You</span>' : ''}</h3>
     <p class="presence-text" data-presence-text></p>

@@ -741,8 +741,9 @@ input::placeholder {
 }
 
 .history-detail-modal {
-  width: min(560px, 100%);
-  max-height: min(92vh, 740px);
+  width: min(520px, 100%);
+  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   border-radius: 16px;
   padding: 16px;
@@ -751,7 +752,12 @@ input::placeholder {
   background:
     linear-gradient(130deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02)),
     linear-gradient(120deg, var(--media-row-added-background, rgba(35, 50, 112, 0.55)), rgba(18, 28, 78, 0.42));
-  box-shadow: none;
+  background-color: #16204a;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme='light'] .history-detail-modal {
+  background-color: #fbf4e7;
 }
 
 .history-detail-header {
@@ -777,7 +783,7 @@ input::placeholder {
 
 .history-detail-photo {
   height: auto;
-  max-height: min(62vh, 480px);
+  max-height: min(46vh, 400px);
   object-fit: contain;
   background: rgba(0, 0, 0, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -798,6 +804,13 @@ input::placeholder {
 
 .history-detail-grid p {
   margin: 0;
+}
+
+.history-detail-message {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .history-detail-actions {
@@ -1295,3 +1308,4 @@ code {
       linear-gradient(180deg, #fbf4e7 0%, #f1e4cf 100%);
   }
 }
+.history-detail-actions .button.danger { background: #b3261e; color: #fff; border-color: transparent; }
