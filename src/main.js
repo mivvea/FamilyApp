@@ -1423,7 +1423,6 @@ function renderMemoryDetailsModal() {
   if (!memory) {
     return '';
   }
-  const day = dateKeyToLocalDate(String(memory.date || '').slice(0, 10));
   const surface = getHistorySurfaceStyle({ AddedBy: memory.addedBy });
   return `
     <div class="history-detail-overlay">
@@ -1434,12 +1433,8 @@ function renderMemoryDetailsModal() {
         </div>
         ${memory.photo
           ? `<img class="history-detail-photo" data-photo="${escapeAttribute(memory.photo)}" alt="${escapeAttribute(memory.name || 'Memory')}" />`
-          : '<div class="history-detail-photo-placeholder">No photo</div>'}
-        <div class="history-detail-grid">
-          <p><strong>Date:</strong> ${escapeHtml(day ? day.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : String(memory.date || ''))}</p>
-          <p><strong>Added by:</strong> ${escapeHtml(memory.addedBy || 'Unknown')}</p>
-          ${memory.message ? `<p><strong>Message:</strong> ${escapeHtml(memory.message)}</p>` : ''}
-        </div>
+          : ''}
+        ${memory.message ? `<p class="history-detail-message">${escapeHtml(memory.message)}</p>` : ''}
         <div class="history-detail-actions">
           <button class="button secondary" type="button" data-memory-edit="${escapeAttribute(memory.id)}">Edit</button>
           <button class="button danger" type="button" data-memory-delete="${escapeAttribute(memory.id)}">Delete</button>
@@ -2592,6 +2587,12 @@ function applyTheme() {
 
   // Christmas or birthday look for the whole site: the profile choice, or the date when it is "auto"
   const choice = THEMES[state.userStoryTheme] ? state.userStoryTheme : suggestTheme(new Date(), state.userBirthday, getAnniversaries());
+  // The viewer's own picked colours, for the family bar and the greeting buttons
+  const mine = state.authToken && (state.userBackground || state.userColor);
+  root.classList.toggle('has-me-colors', Boolean(mine));
+  const setVar = (name, value) => (value ? root.style.setProperty(name, value) : root.style.removeProperty(name));
+  setVar('--me-bg', state.userBackground);
+  setVar('--me-ink', state.userColor);
   if (choice === 'classic') root.removeAttribute('data-season');
   else root.setAttribute('data-season', choice);
 }

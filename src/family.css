@@ -69,4 +69,17 @@
   .family-rail button.online .presence-dot { background: #34d058; }
   .family-rail button.online small { color: #1f9d3d; opacity: 1; }
   :root[data-theme='light'] .family-rail { background: rgba(255, 248, 235, 0.94); color: #3f3121; }
+  :root.has-me-colors[data-theme] .family-rail { background: var(--me-bg, transparent); color: var(--me-ink, inherit); }
 }
+
+/* The viewer's own colours on the greeting buttons, the family bar and the notices */
+:root.has-me-colors .member-card .button,
+:root.has-me-colors .occasion .button,
+:root.has-me-colors .join-request .button.primary {
+  background: var(--me-bg, transparent);
+  color: var(--me-ink, inherit);
+  border: 2px solid var(--me-ink, currentColor);
+}
+:root.has-me-colors .member-card .button:disabled { opacity: 0.5; }
+:root.has-me-colors .family-rail :is(h2, strong, small),
+.member-card[style] :is(h3, strong, .presence-text:not([data-online])) { color: inherit; }
