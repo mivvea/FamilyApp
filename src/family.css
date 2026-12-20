@@ -1,0 +1,46 @@
+/* The family page: members as photo cards, who is online, and the forms to edit or join. */
+
+.family-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.family-notice { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(118, 145, 255, 0.18); }
+.family-notice:empty { display: none; }
+
+.family-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.family-head h2 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.3rem); }
+.family-head p { margin: 4px 0 0; }
+
+.family-edit-form, .create-form, .join-form { display: grid; gap: 12px; padding: 16px; border-radius: 18px; border: 1px solid rgba(118, 145, 255, 0.3); background: rgba(118, 145, 255, 0.08); }
+.family-edit-form label, .create-form label, .join-form label { display: grid; gap: 6px; }
+.create-form h3, .join-form h3 { margin: 0; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.form-actions .danger { margin-left: auto; }
+.family-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+
+.join-request { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 143, 171, 0.6); background: rgba(255, 143, 171, 0.14); }
+.join-request span { flex: 1 1 180px; }
+
+/* what is coming up: one row of chips that scrolls sideways on a phone */
+.coming-up ul { display: flex; gap: 8px; margin: 0; padding: 0 0 4px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
+.coming-up li { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(118, 145, 255, 0.16); white-space: nowrap; scroll-snap-align: start; }
+.coming-up li.today { background: rgba(255, 143, 171, 0.3); font-weight: 700; }
+.coming-up small { opacity: 0.7; }
+
+.members-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.member-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 14px 16px; text-align: center; border-radius: 22px; border: 1px solid rgba(118, 145, 255, 0.28); background: rgba(118, 145, 255, 0.1); }
+.member-card.online { border-color: rgba(52, 208, 88, 0.6); }
+
+.avatar { position: relative; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: linear-gradient(135deg, #4883ff, #7a5cff); color: #fff; font-size: 2.2rem; font-weight: 700; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* an image without a source must keep its size, or the lazy loader never sees it */
+.avatar img:not([src]) { opacity: 0; }
+.avatar img.photo-missing { display: none; }
+.presence-dot { position: absolute; right: 2px; bottom: 2px; width: 20px; height: 20px; border-radius: 50%; background: #8b93a7; border: 3px solid rgba(255, 255, 255, 0.92); }
+.member-card.online .presence-dot { background: #34d058; }
+
+.member-card h3 { margin: 8px 0 0; font-size: 1.15rem; }
+.tag { display: inline-block; margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(118, 145, 255, 0.3); font-size: 0.72rem; font-weight: 600; vertical-align: middle; }
+.presence-text { margin: 0; font-size: 0.85rem; opacity: 0.75; }
+.member-card.online .presence-text { color: #34d058; font-weight: 600; opacity: 1; }
+.member-meta { display: grid; gap: 2px; margin: 4px 0 10px; font-size: 0.88rem; opacity: 0.85; }
+.member-card > .button, .member-card .greeting-sender .button { width: 100%; }
+.greeting-sender { display: grid; gap: 8px; width: 100%; margin-top: 6px; }
+.greeting-sender[hidden] { display: none; }

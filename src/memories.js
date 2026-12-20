@@ -9,13 +9,12 @@ import { albumCard, groupMemories } from './story-groups.js';
 import { burstHearts, playEffects, setGlyphs } from './story-effects.js';
 import { THEMES, isDark, suggestTheme, themeOf } from './story-themes.js';
 import { linked } from './deep-link.js';
-import { queued } from './media-queue.js';
+import { clearPhotoCache, configurePhotos, fetchPhoto, loadPhotos } from './photos.js';
 import { historyList, normalizeHistory } from './story-history.js';
 
 let ctx = null;
 let session = '';
 let data = { items: [], history: [], me: '', myBirthday: '', others: [], loaded: false, loading: false, error: '' };
-const media = new Map();
 const pages = {};
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 const story = { year: 0, index: 0, playing: false, elapsed: 0, timer: 0, slides: [], seed: newSeed(), tab: 'memories', theme: '' }; // theme is only set by an emailed link
@@ -41,59 +40,6 @@ const historyIn = (year) => data.history.filter((entry) => yearOf(entry) === yea
 
 function memoriesIn(year) {
   return data.items.filter((item) => yearOf(item) === year);
-}
-
-/* ---------- protected photos ---------- */
-
-function photoUrl(path) {
-  const clean = String(path).replace(/^\/+/, '');
-  return /^File\//i.test(clean) ? `${ctx.baseUrl}/${clean}` : `${ctx.baseUrl}/File/${encodeURIComponent(path)}`;
-}
-
-function fetchPhoto(path) {
-  return queued(async () => {
-    const response = await fetch(photoUrl(path), { headers: { Authorization: `Bearer ${ctx.getToken()}` } });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    return response.blob();
-  });
-}
-
-// Photos in long lists load when they scroll close to the screen; story photos load at once.
-const nearScreen = 'IntersectionObserver' in window
-  ? new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      nearScreen.unobserve(entry.target);
-      showPhoto(entry.target);
-    });
-  }, { rootMargin: '400px 0px' })
-  : null;
-
-function loadPhotos(root) {
-  root.querySelectorAll('img[data-photo]').forEach((img) => {
-    if (nearScreen && !img.closest('.stage')) nearScreen.observe(img);
-    else showPhoto(img);
-  });
-}
-
-function showPhoto(img) {
-  const path = img.dataset.photo;
-  if (/^(data:|blob:|https?:\/\/)/i.test(path)) {
-    img.src = path;
-    return;
-  }
-  if (!media.has(path)) {
-    media.set(path, fetchPhoto(path).then((blob) => URL.createObjectURL(blob)));
-  }
-  media.get(path).then(
-    (url) => { img.src = url; },
-    () => {
-      media.delete(path);
-      img.classList.add('photo-missing');
-    },
-  );
 }
 
 /* ---------- data ---------- */
@@ -552,7 +498,7 @@ function reset() {
   music.reset();
   clearPreview();
   media.forEach((pending) => pending.then((url) => URL.revokeObjectURL(url), () => {}));
-  media.clear();
+  clearPhotoCache();
   delete pages.love;
   delete pages.memories;
   data = { items: [], history: [], me: '', others: [], loaded: false, loading: false, error: '' };
@@ -562,6 +508,7 @@ function reset() {
 
 export function mountMemories(slot, kind, context) {
   ctx = context;
+  configurePhotos(context);
   if (session !== ctx.getToken()) {
     reset();
     session = ctx.getToken();

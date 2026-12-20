@@ -89,3 +89,14 @@ export function dismiss(id) {
 
 // What to show as a banner: the next week, minus what was dismissed
 export const bannerOccasions = (data, now = new Date()) => upcomingOccasions(data, now, 7).filter((item) => !isDismissed(item)).slice(0, 3);
+
+// "June 14, 2020" for 2020-06-14
+export const fullDate = (iso) => (parts(iso) ? new Date(`${iso}T12:00:00`).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+
+// Whole years from a yyyy-MM-dd date until now
+export function yearsSince(iso, now = new Date()) {
+  const start = parts(iso);
+  if (!start) return 0;
+  const passed = now.getMonth() + 1 > start.month || (now.getMonth() + 1 === start.month && now.getDate() >= start.day);
+  return Math.max(0, now.getFullYear() - start.year - (passed ? 0 : 1));
+}
