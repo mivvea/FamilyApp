@@ -497,11 +497,10 @@ function reset() {
   setFull(false);
   music.reset();
   clearPreview();
-  media.forEach((pending) => pending.then((url) => URL.revokeObjectURL(url), () => {}));
   clearPhotoCache();
   delete pages.love;
   delete pages.memories;
-  data = { items: [], history: [], me: '', others: [], loaded: false, loading: false, error: '' };
+  data = { items: [], history: [], me: '', myBirthday: '', others: [], loaded: false, loading: false, error: '' };
   Object.assign(story, { year: 0, index: 0, playing: false, slides: [] });
   Object.assign(form, { id: '', filterYear: 0 });
 }

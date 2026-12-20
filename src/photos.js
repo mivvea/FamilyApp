@@ -11,7 +11,9 @@ export function configurePhotos(next) {
   settings = next;
 }
 
+// On sign-out: free the downloaded photos
 export function clearPhotoCache() {
+  media.forEach((pending) => pending.then((url) => URL.revokeObjectURL(url), () => {}));
   media.clear();
 }
 

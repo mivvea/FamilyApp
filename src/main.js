@@ -78,6 +78,7 @@ const state = {
   myTravels: [],
   randomTravel: null,
   history: [],
+  memories: [],
   dishesStatus: '',
   moviesStatus: '',
   travelsStatus: '',
@@ -313,6 +314,7 @@ async function refreshProtectedData() {
     state.myTravels = [];
     state.randomTravel = null;
     state.history = [];
+    state.memories = [];
     state.dishesStatus = '';
     state.moviesStatus = '';
     state.travelsStatus = '';
@@ -328,7 +330,7 @@ async function refreshProtectedData() {
   render();
 
   try {
-    const [users, dishes, myDishes, randomDish, movies, myMovies, randomMovie, travels, myTravels, randomTravel, history] = await Promise.all([
+    const [users, dishes, myDishes, randomDish, movies, myMovies, randomMovie, travels, myTravels, randomTravel, history, memories] = await Promise.all([
       apiRequest(endpoints.listUsers).catch(() => []),
       apiRequest(endpoints.dishes),
       apiRequest(endpoints.myDishes).catch((error) => ({ error: error.message })),
@@ -340,6 +342,7 @@ async function refreshProtectedData() {
       apiRequest(endpoints.myTravels).catch((error) => ({ error: error.message })),
       apiRequest(endpoints.randomTravel).catch(() => null),
       apiRequest(endpoints.history).catch((error) => ({ error: error.message })),
+      apiRequest('/Memories').catch(() => []),
     ]);
 
     const normalizedUsers = DataMapper.normalizeUsers(users);
@@ -400,6 +403,7 @@ async function refreshProtectedData() {
     state.myTravels = DataMapper.normalizeItems(myTravels);
     state.randomTravel = DataMapper.normalizeItem(normalizeSingleItem(randomTravel));
     state.history = DataMapper.normalizeItems(history);
+    state.memories = Array.isArray(memories) ? memories : [];
     state.dishesStatus = myDishes?.error ? `All dishes loaded. ${myDishes.error}` : '';
     state.moviesStatus = myMovies?.error ? `All movies loaded. ${myMovies.error}` : '';
     state.travelsStatus = myTravels?.error ? `All travel destinations loaded. ${myTravels.error}` : '';
@@ -626,6 +630,32 @@ function buildHistoryEntries() {
   });
 
   return mergedEntries;
+}
+
+// Memories sit on the calendar next to history; they are read-only here.
+function buildMemoryEntries() {
+  return (state.memories || []).map((memory) => {
+    const key = String(memory.date || '').slice(0, 10);
+    const day = dateKeyToLocalDate(key);
+    if (!day) {
+      return null;
+    }
+    const title = String(memory.name || 'Memory').trim() || 'Memory';
+    return {
+      entry: { Type: 'memory', Name: title, Photo: '', AddedBy: memory.userName || memory.addedBy || '' },
+      kind: '',
+      memory: true,
+      historyKey: `memory::${memory.id || key + title}`,
+      startKey: key,
+      endKey: key,
+      startDate: day,
+      endDate: day,
+      startAt: day,
+      endAt: day,
+      durationDays: 0,
+      title: `📸 ${title}`,
+    };
+  }).filter(Boolean);
 }
 
 function resolveHistoryEntryItemKey(entry, kind) {
@@ -1368,11 +1398,11 @@ function renderHistoryDetailsSection() {
 }
 
 function renderHistoryCalendar() {
-  if (!state.history.length) {
+  if (!state.history.length && !state.memories?.length) {
     return '<div class="empty-state">No history yet.</div>';
   }
 
-  const historyEntries = buildHistoryEntries();
+  const historyEntries = [...buildHistoryEntries(), ...buildMemoryEntries()];
 
   const cursor = new Date(state.historyMonthCursor);
   const year = cursor.getFullYear();
@@ -1399,6 +1429,7 @@ function renderHistoryCalendar() {
     dishes: '#f59e0b',
     movies: '#8b5cf6',
     travel: '#06b6d4',
+    memory: '#ec4899',
   };
 
   const formatTooltipDateTime = (value) => {
@@ -1527,7 +1558,7 @@ function renderHistoryCalendar() {
             : '';
           const labelMarkup = `<span class="calendar-item-label">${escapeHtml(historyItem.title)}</span>`;
           const tooltipMarkup = renderHistoryTooltip(historyItem);
-          const styleAttribute = ` style="--item-color:${colors[historyItem.kind] || '#94a3b8'};"`;
+          const styleAttribute = ` style="--item-color:${colors[historyItem.kind || (historyItem.memory ? 'memory' : '')] || '#94a3b8'};"`;
           const content = historyItem.kind
             ? `<button class="calendar-item-chip calendar-item-span-chip" type="button"${editAttributes}${styleAttribute}>${labelMarkup}</button>`
             : `<span class="calendar-item-chip calendar-item-span-chip static"${styleAttribute}>${labelMarkup}</span>`;
@@ -1558,6 +1589,7 @@ function renderHistoryCalendar() {
       <span><i style="background:#f59e0b"></i> Dish</span>
       <span><i style="background:#8b5cf6"></i> Movie</span>
       <span><i style="background:#06b6d4"></i> Travel</span>
+      <span><i style="background:#ec4899"></i> Memory</span>
     </div>
     <table class="history-calendar-table">
       <thead>
@@ -1599,28 +1631,38 @@ function render() {
   app.innerHTML = view();
   app.dataset.route = state.route;
 
-  const memoriesSlot = document.querySelector('[data-memories]');
-  if (memoriesSlot) {
-    if (keptRoute === state.route) {
-      memoriesSlot.dataset.keep = 'true';
+  // A failing page must never stop the rest of render() (the click handlers below),
+  // otherwise tabs stop responding until the page is reloaded.
+  try {
+    const memoriesSlot = document.querySelector('[data-memories]');
+    if (memoriesSlot) {
+      if (keptRoute === state.route) {
+        memoriesSlot.dataset.keep = 'true';
+      }
+      mountMemories(memoriesSlot, memoriesSlot.dataset.memories, {
+        baseUrl: API_BASE_URL,
+        apiRequest,
+        getToken: () => state.authToken,
+        getName: () => state.name,
+        getStoryTheme: () => state.userStoryTheme,
+        getAnniversaries,
+        getUserPhoto: (name) => extractPathValue(state.usersByName.get(String(name).toLowerCase()) || ''),
+      });
     }
-    mountMemories(memoriesSlot, memoriesSlot.dataset.memories, {
-      baseUrl: API_BASE_URL,
-      apiRequest,
-      getToken: () => state.authToken,
-      getName: () => state.name,
-      getStoryTheme: () => state.userStoryTheme,
-      getAnniversaries,
-      getUserPhoto: (name) => extractPathValue(state.usersByName.get(String(name).toLowerCase()) || ''),
-    });
-  }
 
-  const groupsSlot = document.querySelector('[data-groups]');
-  if (groupsSlot) {
-    mountGroups(groupsSlot, groupsContext());
+    const groupsSlot = document.querySelector('[data-groups]');
+    if (groupsSlot) {
+      mountGroups(groupsSlot, groupsContext());
+    }
+  } catch (error) {
+    console.error('Page failed to mount', error);
   }
-  updateGroupBadge();
-  updateOccasionBanner();
+  try {
+    updateGroupBadge();
+    updateOccasionBanner();
+  } catch (error) {
+    console.error('Notices failed', error);
+  }
 
   const logoutButton = document.querySelector('[data-action="logout"]');
   if (logoutButton) {
