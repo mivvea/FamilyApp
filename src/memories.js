@@ -76,7 +76,24 @@ async function loadMemories() {
 function refresh() {
   if (pages.love) drawLove();
   if (pages.memories) drawList();
+  applyPendingEdit();
 }
+
+// The history calendar can ask for a memory to be opened in the edit form.
+let pendingEdit = '';
+export function requestMemoryEdit(id) {
+  pendingEdit = String(id);
+}
+
+function applyPendingEdit() {
+  if (!pendingEdit || !data.loaded || data.loading || !pages.memories?.isConnected) return;
+  const item = data.items.find((entry) => String(entry.id) === pendingEdit);
+  pendingEdit = '';
+  if (item) editMemory(item);
+}
+
+// Lets other pages (the calendar) know their copy of the memories is out of date.
+const changed = () => window.dispatchEvent(new Event('memories-changed'));
 
 /* ---------- year in review ---------- */
 
@@ -419,6 +436,7 @@ async function onSubmit(event) {
     form.filterYear = Number(body.date.slice(0, 4));
     setStatus(editing ? 'Changes saved.' : 'Memory saved.');
     await loadMemories();
+    changed();
   } catch (error) {
     setStatus(`Couldn't save the memory. ${error.message}`, true);
   }
@@ -475,6 +493,7 @@ async function onMemoriesClick(event) {
       if (form.id === item.id) resetForm();
       setStatus('Memory deleted.');
       await loadMemories();
+      changed();
     } catch (error) {
       setStatus(`Couldn't delete the memory. ${error.message}`, true);
     }
